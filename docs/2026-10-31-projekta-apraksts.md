@@ -8,7 +8,7 @@ Burāšanas regates asistents telefonam un planšetei (pārlūkā, iOS un Androi
 - Publicēts: https://artursnorigas-arch.github.io/regates-asistents/ (GitHub Pages, zars `main`)
 - Repozitorijs: `artursnorigas-arch/regates-asistents`
 - Artefakts claude.ai: "Regates asistents" — https://claude.ai/artifact/WAnAidDUNYe5jjmh3iKJBt
-- Pašreizējā versija: `2026-12-01.6` (`APP_VER` kodā un `version.json`)
+- Pašreizējā versija: `2026-12-01.7` (`APP_VER` kodā un `version.json`)
 - Android APK: GitHub Release `android-latest` (testa versija planšetei)
 
 ## Faili
@@ -31,6 +31,8 @@ Burāšanas regates asistents telefonam un planšetei (pārlūkā, iOS un Androi
 - **Vējš:** TWD no halžu kursiem vai instrumentiem; vēja maiņa (lift/header) pret atskaites kursu; straumes novērtējums.
 - **Vējš no instrumentiem:** šķietamais vējš (AWA/AWS) nāk no masta sensora; patieso (TWA/TWS) lietotne rēķina pati no AWA/AWS un BSP (pret ūdeni), TWD = kompasa kurss + TWA.
 - **Straume (`curNow()`):** mērīta = GPS ātruma vektors (SOG/COG) − ūdens ātruma vektors (BSP pa kursu, augšvējā ar dreifu uz aizvēja pusi), vidējā ~1 min, pagriezienos izlaiž. Lieto pēc 30 s datu; citādi iestatījumos ievadītā. Slēdzis `S.curAuto`.
+- **Krāsas instrumentu panelī:** sarkans/zaļš tikai bortam (Kr/Lb); sniegums % balts ≥95, dzeltens 85–95, oranžs <85; dzeltens = mērķi un norādes; zils = īstais vējš; violets = straume; pelēks = paraksti.
+- **Stūre izkārtojums (no `.7`):** galvene 2 rindās (fonts ~4 % no platuma), apakšējos stūros dziļums un AWA·AWS; aplis tik liels, cik ietilpst starp tiem; visi apļa izmēri proporcionāli apļa rādiusam (`k=Ro/165`). Stūrēšanas norāde laivas korpusā zem priekšgala.
 - **Stūre skats (`2026-12-01.4`):** rāmī kurss no kompasa (ja ir), COG kā punkts uz skalas; sarkanais/zaļais sektors pie priekšgala ±mērķa TWA (B&G stils, no `.5`; vēja marķieri tajā iekrīt, braucot augšvējā); "A" = šķietamais vējš; straume (violeta bulta ar kn, mērīta/ievadīta) laivas korpusā, AWA·AWS apakšējā labajā stūrī; apakšā mērķa TWA pēc režīma (augšvējš/aizvējš/šķērsvējš) un polāras BSP pie tagadējā TWA, lai % sakrīt. No `.5`: laiks līdz layline abām halzēm (Lb/Kr), stūrēšanas norāde "◀ 5°" / "✓ KURSĀ" (uz kursu uz zīmi vai mērķa TWA šajā halzē), COG trīsstūris, dziļums no Signal K `environment.depth.belowTransducer` ar sekla ūdens brīdinājumu (`S.depthMin`, noklusējums 3 m).
 - **Eksports:** CSV (`laiks_utc,lat,lon,sog_kn,cog_deg,…,telefons_nostiprinats,bsp_kn,aws_kn,awa_deg,tws_kn,twa_deg,kurss_deg,sniegums_pct,polaras_bsp_kn,avots`), GPX, JSON. Instrumentu lauki ierakstā kopš `2026-12-01.1`.
 - **Pozīcija:** telefona GPS; ja tā nav (piem., `http://` lapa iOS), no Signal K `navigation.position` ("Jahtas GPS"). No privātas `http://` adreses (ESP32/Pi) Signal K ieslēdzas automātiski uz tā paša hosta portu 3000.

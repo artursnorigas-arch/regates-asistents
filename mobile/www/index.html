@@ -72,10 +72,10 @@ input,select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);bo
 .twsrow{align-items:center;gap:10px}.twsrow .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}.twsv{font-family:var(--f-num);font-weight:700;font-size:30px;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}.twsrow .ro{margin-left:auto;text-align:right}
 textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;box-sizing:border-box}
 .tblwrap{overflow-x:auto}.pol{border-collapse:collapse;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:15px;min-width:100%}.pol th,.pol td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.pol th:first-child,.pol td:first-child{text-align:left;color:var(--muted);font-weight:600}
-.inst{--i-bg:#000;--i-fg:#fff;--i-mut:#8a96a0;--i-seg:#1f2a31;--i-btn:#1a2329;--i-red:#ff4d5e;--i-grn:#38e08c;--i-amb:#ffbf3c;
+.inst{--i-bg:#000;--i-fg:#fff;--i-mut:#8a96a0;--i-seg:#1f2a31;--i-btn:#1a2329;--i-red:#ff4d5e;--i-grn:#38e08c;--i-amb:#ffbf3c;--i-org:#ff8a3d;
   background:var(--i-bg);color:var(--i-fg);border-radius:12px;padding:8px 12px 12px;display:flex;flex-direction:column;gap:4px;
   height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));min-height:460px;box-sizing:border-box;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.inst.day{--i-bg:#fff;--i-fg:#000;--i-mut:#4a5660;--i-seg:#dfe5e8;--i-btn:#e9eef0;--i-red:#c8102e;--i-grn:#077a3e;--i-amb:#a55f00}
+.inst.day{--i-bg:#fff;--i-fg:#000;--i-mut:#4a5660;--i-seg:#dfe5e8;--i-btn:#e9eef0;--i-red:#c8102e;--i-grn:#077a3e;--i-amb:#a55f00;--i-org:#c2410c}
 .inav{display:flex;gap:4px}
 .inav .fullbtn{flex:0 0 40px;font-size:18px;color:var(--i-fg)}
 .gpswarn{background:var(--i-red);color:#000;font-family:var(--f-num);font-weight:800;text-align:center;padding:6px;border-radius:8px;letter-spacing:.05em}
@@ -87,7 +87,7 @@ body.full .inst{height:calc(100dvh - env(safe-area-inset-bottom,0px) - env(safe-
 .cell{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden;border-bottom:1px solid var(--i-seg)}
 .il{font-family:var(--f-num);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--i-mut)}
 .iv{font-family:var(--f-num);font-weight:700;font-variant-numeric:tabular-nums;line-height:.9;text-align:center;white-space:nowrap;font-size:min(27vw,15dvh,170px)}
-.iv.red{color:var(--i-red)} .iv.grn{color:var(--i-grn)} .iv.amb{color:var(--i-amb)}
+.iv.red{color:var(--i-red)} .iv.grn{color:var(--i-grn)} .iv.amb{color:var(--i-amb)} .iv.org{color:var(--i-org)}
 .ibar{display:flex;flex-direction:column;gap:4px;padding-block:6px}
 .ibl{display:flex;justify-content:space-between}
 .segs{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;height:30px}
@@ -1217,7 +1217,7 @@ const METRICS={
   sail:{l:"Ceļš līdz zīmei",f:()=>({t:markCalc&&markCalc.sail!=null?dist(markCalc.sail):"–"})},
   dist:{l:"Taisni līdz zīmei",f:()=>({t:markCalc&&markCalc.D!=null?dist(markCalc.D):"–"})},
   brg:{l:"Peilējums uz zīmi",f:()=>({t:markCalc&&markCalc.brg!=null?deg(markCalc.brg):"–"})},
-  perf:{l:"Sniegums pret ORC",lf:()=>"Sniegums pret ORC"+(live.perf?" · "+PSRC[live.perf.src]:""),f:()=>{const P=live.perf;return{t:P?Math.round(P.pct)+"%":"–",c:P?(P.pct>=95?"grn":P.pct>=85?"amb":"red"):""}}},
+  perf:{l:"Sniegums pret ORC",lf:()=>"Sniegums pret ORC"+(live.perf?" · "+PSRC[live.perf.src]:""),f:()=>{const P=live.perf;return{t:P?Math.round(P.pct)+"%":"–",c:P?(P.pct>=95?"":P.pct>=85?"amb":"org"):""}}},
   bsp:{l:"BSP, kn",lf:()=>{const P=live.perf;return P?"BSP · ORC "+dec(P.pol,2)+" kn pie "+Math.round(Math.abs(P.twa))+"° / "+dec(P.tws,1)+" kn":"BSP, kn"},f:()=>{const P=live.perf;return{t:P?dec(P.bspS,1):"–"}}},
   pol:{l:"ORC ātrums, kn",f:()=>{const P=live.perf;return{t:P?dec(P.pol,2):"–"}}},
   vmgp:{l:"VMG sniegums",f:()=>{const P=live.perf;if(!P||P.reach)return{t:"–"};return{t:Math.round(P.vmgPct)+"%",c:P.vmgPct>=95?"grn":P.vmgPct>=85?"amb":"red"}}},
@@ -1304,62 +1304,78 @@ function renderInst(){if($("p-inst").hidden)return;document.querySelector('#inav
 const twdHist=[];
 function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.clientWidth,Hc=cv.clientHeight;if(!Wc||!Hc)return;
   cv.width=Wc*dpr;cv.height=Hc*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wc,Hc);
-  const cs=getComputedStyle($("inst")),C=n=>cs.getPropertyValue(n).trim();const FG=C("--i-fg"),MUT=C("--i-mut"),SEG=C("--i-seg"),RED=C("--i-red"),GRN=C("--i-grn"),AMB=C("--i-amb");
-  const day=!!S.day,CARD=day?"#1b2329":"#f2f5f7",CARDT=day?"#fff":"#0a0f12",BLUE="#3d7bff";
+  const cs=getComputedStyle($("inst")),C=n=>cs.getPropertyValue(n).trim();const FG=C("--i-fg"),MUT=C("--i-mut"),SEG=C("--i-seg"),RED=C("--i-red"),GRN=C("--i-grn"),AMB=C("--i-amb"),BG=C("--i-bg");
+  const day=!!S.day,CARD=day?"#1b2329":"#f2f5f7",CARDT=day?"#fff":"#0a0f12",BLUE="#3d7bff",PURP=day?"#7a3fd6":"#b07cff",FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
   const v=velocity(),w=twd(),r=markCalc,I=live.inst&&Date.now()-live.inst.t<5000?live.inst:null,hI=I&&I.hdg!=null?I.hdg:null,cg=v&&len(v)>.3?brg(v):null;
-  const H=hI!=null?hI:cg!=null?cg:(r&&r.brg!=null?r.brg:0),PURP="#b07cff",FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
-  const cx=Wc/2,cy=Hc/2+6,Ro=Math.min(Wc,Hc)/2-6,Rr=Ro-14,Rc=Rr-6,Ri=Rc-24;
+  const H=hI!=null?hI:cg!=null?cg:(r&&r.brg!=null?r.brg:0),hasH=hI!=null||cg!=null;
+  const font=(px,wt,fam)=>{g.font=(wt||"")+" "+Math.round(px)+"px "+(fam||"sans-serif")};
+  const txt=(s,x,y,col,px,wt,al,fam)=>{g.fillStyle=col;font(px,wt,fam);g.textAlign=al||"left";g.fillText(s,x,y)};
+  g.textBaseline="middle";
+  /* ---- header (two lines) and corner values: sizes follow the canvas width ---- */
+  const fT=Math.max(14,Math.min(22,Wc*.042)),fB=Math.max(18,Math.min(36,Wc*.062)),fL=Math.max(11,fB*.5),y1=fT*.75,y2=fT*2.05,headH=fT*2.8;
+  /* corner boxes: bottom-left depth, bottom-right apparent wind */
+  const dp=depthNow(),dLim=S.depthMin==null?3:S.depthMin,dLo=dp!=null&&dp<dLim,boxes=[];
+  const hasAW=I&&I.awa!=null&&I.aws!=null,awS=hasAW?Math.round(Math.abs(I.awa))+"° · "+dec(I.aws,1):"";
+  const bh2=fB+fL*1.4,yV=Hc-bh2+fB/2,yLb=Hc-fL*.6;
+  if(dp!=null){font(fB,"700",FN);boxes.push({x0:0,x1:Math.max(g.measureText(dec(dp,1)+" m").width,60),y0:Hc-bh2,y1:Hc})}
+  if(hasAW){font(fB,"700",FN);const tw=Math.max(g.measureText(awS).width,90);boxes.push({x0:Wc-tw,x1:Wc,y0:Hc-bh2,y1:Hc})}
+  /* ---- ring: as big as fits between the header and the corner values ---- */
+  const cx=Wc/2,cy=(headH+Hc)/2;let Ro=Math.min(Wc/2-4,(Hc-headH)/2-2);
+  boxes.forEach(b=>{const dx=Math.max(b.x0-cx,0,cx-b.x1),dy=Math.max(b.y0-cy,0,cy-b.y1);Ro=Math.min(Ro,Math.hypot(dx,dy)-6)});
+  Ro=Math.max(Ro,60);const k=Math.max(.7,Math.min(2,Ro/165));
+  const Rr=Ro-14*k,Rc=Rr-6*k,Ri=Rc-24*k;
   const A=b=>(diff(b,H)-90)*D2R;/* screen angle for a bearing, heading-up */
   const P=(b,rr)=>[cx+Math.cos(A(b))*rr,cy+Math.sin(A(b))*rr];
-  /* outer ring with port (red) / starboard (green) close-hauled zones */
-  g.lineWidth=12;g.strokeStyle=SEG;g.beginPath();g.arc(cx,cy,Ro-6,0,7);g.stroke();
-  const zone=(a0,a1,col)=>{g.strokeStyle=col;g.beginPath();g.arc(cx,cy,Ro-6,(a0-90)*D2R,(a1-90)*D2R);g.stroke()};
+  /* outer ring with B&G port (red) / starboard (green) sectors at the bow, width = target upwind TWA */
+  g.lineWidth=12*k;g.strokeStyle=SEG;g.beginPath();g.arc(cx,cy,Ro-6*k,0,7);g.stroke();
+  const zone=(a0,a1,col)=>{g.strokeStyle=col;g.beginPath();g.arc(cx,cy,Ro-6*k,(a0-90)*D2R,(a1-90)*D2R);g.stroke()};
   {const ua=target(TWS()).ang||40;g.globalAlpha=.9;zone(-ua,0,RED);zone(0,ua,GRN);g.globalAlpha=1}
   /* compass card */
-  g.lineWidth=22;g.strokeStyle=CARD;g.beginPath();g.arc(cx,cy,Rc-11,0,7);g.stroke();
-  g.fillStyle=CARDT;g.font="700 13px "+getComputedStyle(document.documentElement).getPropertyValue("--f-num");g.textAlign="center";g.textBaseline="middle";
-  for(let b=0;b<360;b+=10){const [x,y]=P(b,Rc-11);if(b%30===0){g.save();g.translate(x,y);g.rotate(A(b)+Math.PI/2);g.fillText(b===0?"N":String(b).padStart(3,"0"),0,0);g.restore()}else{g.beginPath();g.arc(x,y,1.6,0,7);g.fill()}}
+  g.lineWidth=22*k;g.strokeStyle=CARD;g.beginPath();g.arc(cx,cy,Rc-11*k,0,7);g.stroke();
+  g.fillStyle=CARDT;font(13*k,"700",FN);g.textAlign="center";
+  for(let b=0;b<360;b+=10){const [x,y]=P(b,Rc-11*k);if(b%30===0){g.save();g.translate(x,y);g.rotate(A(b)+Math.PI/2);g.fillText(b===0?"N":String(b).padStart(3,"0"),0,0);g.restore()}else{g.beginPath();g.arc(x,y,1.6*k,0,7);g.fill()}}
   /* laylines / course wedges */
   const wedge=(b,col,sp)=>{g.fillStyle=col;g.globalAlpha=.38;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,Ri,A(b-sp),A(b+sp));g.closePath();g.fill();g.globalAlpha=1;
-    g.strokeStyle=col;g.lineWidth=2;g.setLineDash([7,5]);g.beginPath();g.moveTo(cx,cy);g.lineTo(...P(b,Ri));g.stroke();g.setLineDash([])};
+    g.strokeStyle=col;g.lineWidth=2*k;g.setLineDash([7*k,5*k]);g.beginPath();g.moveTo(cx,cy);g.lineTo(...P(b,Ri));g.stroke();g.setLineDash([])};
   let sp=4;if(twdHist.length>5){const m=twdHist.reduce((a,x)=>a+x,0)/twdHist.length;sp=Math.max(3,Math.min(15,Math.sqrt(twdHist.reduce((a,x)=>a+(x-m)*(x-m),0)/twdHist.length)*1.5))}
   if(r&&r.VS&&!r.direct){wedge(brg(r.VP),RED,sp);wedge(brg(r.VS),GRN,sp)}
   else if(r&&r.direct&&r.hdg!=null){wedge(r.hdg,AMB,3)}
   /* boat outline */
-  g.strokeStyle=MUT;g.lineWidth=3;g.beginPath();g.moveTo(cx,cy-Ri*.95);g.quadraticCurveTo(cx+Ri*.42,cy-Ri*.2,cx+Ri*.3,cy+Ri*.75);g.moveTo(cx,cy-Ri*.95);g.quadraticCurveTo(cx-Ri*.42,cy-Ri*.2,cx-Ri*.3,cy+Ri*.75);g.stroke();
+  g.strokeStyle=MUT;g.lineWidth=3*k;g.beginPath();g.moveTo(cx,cy-Ri*.95);g.quadraticCurveTo(cx+Ri*.42,cy-Ri*.2,cx+Ri*.3,cy+Ri*.75);g.moveTo(cx,cy-Ri*.95);g.quadraticCurveTo(cx-Ri*.42,cy-Ri*.2,cx-Ri*.3,cy+Ri*.75);g.stroke();
   /* mark bearing */
-  if(r&&r.aim&&r.brg!=null){const [x,y]=P(r.brg,Ri-14);g.fillStyle=AMB;g.beginPath();g.arc(x,y,11,0,7);g.fill();g.fillStyle=CARDT;g.font="700 11px sans-serif";g.fillText(String(r.aim.label).slice(0,3),x,y+.5);
-    g.strokeStyle=AMB;g.lineWidth=1.5;g.setLineDash([2,4]);g.beginPath();g.moveTo(cx,cy);g.lineTo(...P(r.brg,Ri-25));g.stroke();g.setLineDash([])}
-  /* true wind marker */
-  if(w){const [x,y]=P(w.v,Ro-6);g.save();g.translate(x,y);g.rotate(A(w.v)+Math.PI/2);g.fillStyle=BLUE;g.beginPath();g.moveTo(0,16);g.lineTo(-13,-10);g.lineTo(13,-10);g.closePath();g.fill();
-    g.fillStyle="#fff";g.font="700 13px sans-serif";g.fillText("T",0,-1);g.restore()}
-  if(I&&I.awa!=null&&hI!=null){const ab=wrap360(hI+I.awa),[x,y]=P(ab,Ro-6);g.save();g.translate(x,y);g.rotate(A(ab)+Math.PI/2);g.fillStyle=AMB;g.beginPath();g.moveTo(0,14);g.lineTo(-11,-9);g.lineTo(11,-9);g.closePath();g.fill();
-    g.fillStyle="#000";g.font="700 12px sans-serif";g.fillText("A",0,-1);g.restore()}
-  if(cg!=null){g.save();g.translate(...P(cg,Rc-30));g.rotate(A(cg)+Math.PI/2);g.fillStyle=AMB;g.beginPath();g.moveTo(0,-8);g.lineTo(7,6);g.lineTo(-7,6);g.closePath();g.fill();g.restore()}
+  if(r&&r.aim&&r.brg!=null){const [x,y]=P(r.brg,Ri-14*k);g.strokeStyle=AMB;g.lineWidth=1.5*k;g.setLineDash([2*k,4*k]);g.beginPath();g.moveTo(cx,cy);g.lineTo(...P(r.brg,Ri-25*k));g.stroke();g.setLineDash([]);
+    g.fillStyle=AMB;g.beginPath();g.arc(x,y,12*k,0,7);g.fill();txt(String(r.aim.label).slice(0,3),x,y+.5,CARDT,12*k,"700",null,"center")}
+  /* wind markers on the outer ring: T true (blue), A apparent (amber) */
+  const marker=(b,col,lab,s,tc)=>{const [x,y]=P(b,Ro-6*k);g.save();g.translate(x,y);g.rotate(A(b)+Math.PI/2);g.fillStyle=col;g.beginPath();g.moveTo(0,16*k*s);g.lineTo(-13*k*s,-10*k*s);g.lineTo(13*k*s,-10*k*s);g.closePath();g.fill();
+    g.fillStyle=tc;font(13*k*s,"700");g.textAlign="center";g.fillText(lab,0,-1);g.restore()};
+  if(w)marker(w.v,BLUE,"T",1,"#fff");
+  if(I&&I.awa!=null&&hI!=null)marker(wrap360(hI+I.awa),AMB,"A",.85,"#000");
+  /* COG triangle on the inner edge of the card (visible even under the heading box) */
+  if(cg!=null){g.save();g.translate(...P(cg,Rc-30*k));g.rotate(A(cg)+Math.PI/2);g.fillStyle=AMB;g.beginPath();g.moveTo(0,-8*k);g.lineTo(7*k,6*k);g.lineTo(-7*k,6*k);g.closePath();g.fill();g.restore()}
   /* heading box */
-  g.fillStyle=CARD;const bw=74,bh=34;g.fillRect(cx-bw/2,cy-Rc-bh/2+2,bw,bh);g.strokeStyle=AMB;g.lineWidth=2;g.strokeRect(cx-bw/2,cy-Rc-bh/2+2,bw,bh);
-  g.fillStyle=CARDT;g.font="700 26px "+getComputedStyle(document.documentElement).getPropertyValue("--f-num");g.fillText(hI!=null||cg!=null?String(Math.round(H)%360).padStart(3,"0"):"---",cx,cy-Rc+3);
-
-  /* current: arrow + speed in the centre */
-  const CN=curNow(),ck=len(CN.v)/KN;
-  {const y0=cy+Ri*.12;if(ck>0.05){g.save();g.translate(cx,y0);g.rotate(A(brg(CN.v))+Math.PI/2);g.fillStyle=PURP;g.beginPath();g.moveTo(0,-18);g.lineTo(11,10);g.lineTo(0,5);g.lineTo(-11,10);g.closePath();g.fill();g.restore()}
-    g.textAlign="center";g.fillStyle=PURP;g.font="700 20px "+FN;g.fillText(dec(ck,1),cx,y0+34);g.fillStyle=MUT;g.font="10px sans-serif";g.fillText("straume, kn",cx,y0+50);g.fillText(CN.src,cx,y0+62)}
-  /* 9: apparent wind numbers, bottom-right corner */
-  if(I&&I.awa!=null&&I.aws!=null){g.textAlign="right";g.fillStyle=AMB;g.font="700 22px "+FN;g.fillText(Math.round(Math.abs(I.awa))+"° · "+dec(I.aws,1),Wc-6,Hc-40);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText("AWA · AWS, kn",Wc-6,Hc-18);g.textAlign="center"}
-  /* labels: mark + layline / course */
-  g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif";
-  if(!(r&&r.aim)){const el=elapsed();if(el!=null)g.fillText("Distancē "+hms(el)+(TK.count?" · halzes "+TK.count:""),6,12)}
-  if(r&&r.aim)g.fillText("Uz "+r.aim.label+" · "+dist(r.D)+(r.direct?" · kurss "+deg(r.hdg!=null?r.hdg:r.brg):""),6,12);
-  if(r&&r.aim&&!r.direct&&r.t1!=null){const tS=r.cur==="S"?r.t1:r.t2,tP=r.cur==="S"?r.t2:r.t1,f=x=>x==null||x<0?"–":x<1?"tagad":mmss(x*1000);
-    g.fillStyle=GRN;g.fillText("Layline Lb "+f(tS),6,48);g.fillStyle=RED;g.fillText("Kr "+f(tP),6+g.measureText("Layline Lb "+f(tS)+"  ").width,48);g.fillStyle=MUT}
-  if(w&&(hI!=null||cg!=null)&&has("orc")){const tw=diff(w.v,H),a=Math.abs(tw),sg=tw>=0?1:-1,ua=target(TWS()).ang,da=runTarget(TWS()).ang;let th=null;
+  {const bw=76*k,bh=36*k,by=cy-Rc-bh/2+2*k;g.fillStyle=CARD;g.fillRect(cx-bw/2,by,bw,bh);g.strokeStyle=AMB;g.lineWidth=2*k;g.strokeRect(cx-bw/2,by,bw,bh);
+    txt(hasH?String(Math.round(H)%360).padStart(3,"0"):"---",cx,by+bh/2+1,CARDT,27*k,"700","center",FN)}
+  /* current: arrow + speed inside the hull */
+  {const CN=curNow(),ck=len(CN.v)/KN,y0=cy+Ri*.14;
+    if(ck>0.05){g.save();g.translate(cx,y0);g.rotate(A(brg(CN.v))+Math.PI/2);g.fillStyle=PURP;g.beginPath();g.moveTo(0,-18*k);g.lineTo(11*k,10*k);g.lineTo(0,5*k);g.lineTo(-11*k,10*k);g.closePath();g.fill();g.restore()}
+    txt(dec(ck,1),cx,y0+32*k,PURP,22*k,"700","center",FN);txt("straume, kn",cx,y0+50*k,MUT,11*k,"","center");txt(CN.src,cx,y0+63*k,MUT,11*k,"","center")}
+  /* steering cue inside the hull, under the bow: to the course to the mark (straight leg) or to the target TWA on this tack */
+  if(w&&hasH&&has("orc")){const tw=diff(w.v,H),a=Math.abs(tw),sg=tw>=0?1:-1,ua=target(TWS()).ang,da=runTarget(TWS()).ang;let th=null;
     if(r&&r.aim&&r.direct&&r.hdg!=null)th=hI!=null?r.hdg:r.brg;else if(a<ua+15)th=w.v-sg*ua;else if(a>da-15)th=w.v-sg*da;
-    if(th!=null){const d=Math.round(diff(th,H));g.textAlign="center";g.font="800 26px "+FN;
-      if(Math.abs(d)<3){g.fillStyle=GRN;g.fillText("✓ KURSĀ",cx,80)}else{g.fillStyle=AMB;g.fillText(d<0?"◀ "+Math.abs(d)+"°":Math.abs(d)+"° ▶",cx,80)}
-      g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif"}}
-  g.fillText(hI!=null?"Kurss: kompass"+(cg!=null?" · ▲ COG "+deg(cg):""):"Kurss: COG (GPS) ▲",6,30);
-  g.textAlign="right";if(w)g.fillText("TWD "+deg(w.v)+" · "+dec(TWS(),0)+" kn",Wc-6,12);
-  {const dp=depthNow();if(dp!=null){const lo=dp<(S.depthMin==null?3:S.depthMin);g.fillStyle=lo?RED:FG;g.font=(lo?"800 ":"700 ")+"20px "+FN;g.fillText(dec(dp,1)+" m",Wc-6,38);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText(lo?"SEKLS!":"dziļums",Wc-6,54);g.font="12px sans-serif"}}
+    if(th!=null){const d=Math.round(diff(th,H)),ok=Math.abs(d)<3,s=ok?"✓ KURSĀ":d<0?"◀ "+Math.abs(d)+"°":Math.abs(d)+"° ▶",ys=cy-Ri*.42;
+      font(30*k,"800",FN);const tw2=g.measureText(s).width+18*k,th2=40*k;g.fillStyle=BG;g.globalAlpha=.8;g.beginPath();g.roundRect?g.roundRect(cx-tw2/2,ys-th2/2,tw2,th2,8*k):g.rect(cx-tw2/2,ys-th2/2,tw2,th2);g.fill();g.globalAlpha=1;
+      txt(s,cx,ys+1,ok?GRN:AMB,30*k,"800","center",FN)}}
+  /* header line 1: mark · distance · course | TWD · TWS */
+  {let L1="";if(r&&r.aim)L1="Uz "+r.aim.label+" · "+dist(r.D)+(r.direct?" · kurss "+deg(r.hdg!=null?r.hdg:r.brg):"");else{const el=elapsed();if(el!=null)L1="Distancē "+hms(el)+(TK.count?" · halzes "+TK.count:"")}
+    const R1=w?"TWD "+deg(w.v)+" · "+dec(TWS(),0)+" kn":"";txt(L1,2,y1,FG,fT,"600");txt(R1,Wc-2,y1,FG,fT,"600","right")}
+  /* header line 2: layline times on both tacks, or COG */
+  if(r&&r.aim&&!r.direct&&r.t1!=null){const tS=r.cur==="S"?r.t1:r.t2,tP=r.cur==="S"?r.t2:r.t1,f=x=>x==null||x<0?"–":x<1?"tagad":mmss(x*1000);
+    txt("Layline",2,y2,MUT,fT);font(fT);let x=2+g.measureText("Layline ").width;txt("Lb "+f(tS),x,y2,GRN,fT,"700");font(fT,"700");x+=g.measureText("Lb "+f(tS)+"  ").width;txt("Kr "+f(tP),x,y2,RED,fT,"700")}
+  else if(cg!=null)txt("▲ COG "+deg(cg),2,y2,MUT,fT);
+  /* corners */
+  if(dp!=null){txt(dec(dp,1)+" m",2,yV,dLo?RED:FG,fB,"700","left",FN);txt(dLo?"SEKLS!":"dziļums",2,yLb,dLo?RED:MUT,fL,dLo?"800":"")}
+  if(hasAW){txt(awS,Wc-2,yV,AMB,fB,"700","right",FN);txt("AWA · AWS, kn",Wc-2,yLb,MUT,fL,"","right")}
+  g.textBaseline="alphabetic";
   /* bottom numbers */
   if(w&&v&&len(v)>.3){const t=diff(w.v,H),a=Math.abs(t);$("sTwa").textContent=Math.round(a)+"° "+(t>=0?"Lb":"Kr");$("sTwa").style.color=t>=0?GRN:RED;
     const ua=target(TWS()).ang,da=runTarget(TWS()).ang,mode=a<ua+12?"up":a>da-12?"dn":"reach",tt=mode==="up"?ua:da;
@@ -1368,7 +1384,7 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
   const PI_=live.perf&&live.perf.src!=="gps"?live.perf:null;$("sSpdL").textContent=PI_?"BSP, kn":"SOG, kn";
   const sp_=PI_?PI_.bspS:v?len(v)/KN:null;$("sSpd").textContent=sp_!=null?dec(sp_,1):"–";
   if(has("orc")){$("sTgtL").textContent="Polāra";const tgt=live.perf&&live.perf.pol?live.perf.pol:target(TWS()).bsp;$("sTgt").textContent=dec(tgt,1);$("sTgt").style.color="";
-    const pf=live.perf?Math.round(live.perf.pct):null;$("sPerf").textContent=pf!=null?pf+"%":"–";$("sPerf").style.color=pf==null?"":pf>=95?GRN:pf>=85?AMB:RED}
+    const pf=live.perf?Math.round(live.perf.pct):null;$("sPerf").textContent=pf!=null?pf+"%":"–";$("sPerf").style.color=pf==null?"":pf>=95?FG:pf>=85?AMB:C("--i-org")}
   else{let t=tackShift();$("sTgtL").textContent="Pret halzi";if(t&&Math.abs(t.dev)>40){$("sTgt").textContent="–";$("sTgt").style.color="";$("sPerf").textContent="manevrs…";$("sPerf").style.color="";t=undefined}
     if(t===null){$("sTgt").textContent="–";$("sTgt").style.color="";$("sPerf").textContent=TK.pending?"nosaka…":"stabilizē kursu";$("sPerf").style.color=""}
     else if(t&&t.lift!=null){$("sTgt").textContent=(t.lift>0?"+":"")+Math.round(t.lift)+"°";$("sTgt").style.color=Math.abs(t.lift)<2?"":t.lift>0?GRN:RED;$("sPerf").textContent=Math.abs(t.lift)<2?"vidējais":t.lift>0?"pacēlums":"kritums";$("sPerf").style.color=$("sTgt").style.color}
@@ -1459,7 +1475,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-01.6";let updInfo=null;
+const APP_VER="2026-12-01.7";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
