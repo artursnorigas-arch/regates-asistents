@@ -8,7 +8,7 @@ Burāšanas regates asistents telefonam un planšetei (pārlūkā, iOS un Androi
 - Publicēts: https://artursnorigas-arch.github.io/regates-asistents/ (GitHub Pages, zars `main`)
 - Repozitorijs: `artursnorigas-arch/regates-asistents`
 - Artefakts claude.ai: "Regates asistents" — https://claude.ai/artifact/WAnAidDUNYe5jjmh3iKJBt
-- Pašreizējā versija: `2026-12-01.3` (`APP_VER` kodā un `version.json`)
+- Pašreizējā versija: `2026-12-01.4` (`APP_VER` kodā un `version.json`)
 - Android APK: GitHub Release `android-latest` (testa versija planšetei)
 
 ## Faili
@@ -29,6 +29,9 @@ Burāšanas regates asistents telefonam un planšetei (pārlūkā, iOS un Androi
 - **Starta procedūra:** 5/4 min, SINHR., PIN/RC fiksēšana vai koordinātas. Komitejas signālu pogas (AP, X, 1. aizstāšana) un ±1 min korekcija izņemtas `2026-12-01.3` (tās der tiesnešiem, ne komandai).
 - **Darbību logs:** pieskāriens instrumentu panelim (ne pogai, ne vilkšana) atver logu: ↺ Jauns starts, STOP un saglabāt ierakstu (abi ar apstiprinājumu), pilnekrāns, dienas režīms. Aizveras pēc 10 s. Ieraksta laiks redzams cilņu rindā (● 1:18). Pēc starta panelī pogu nav.
 - **Vējš:** TWD no halžu kursiem vai instrumentiem; vēja maiņa (lift/header) pret atskaites kursu; straumes novērtējums.
+- **Vējš no instrumentiem:** šķietamais vējš (AWA/AWS) nāk no masta sensora; patieso (TWA/TWS) lietotne rēķina pati no AWA/AWS un BSP (pret ūdeni), TWD = kompasa kurss + TWA.
+- **Straume (`curNow()`):** mērīta = GPS ātruma vektors (SOG/COG) − ūdens ātruma vektors (BSP pa kursu, augšvējā ar dreifu uz aizvēja pusi), vidējā ~1 min, pagriezienos izlaiž. Lieto pēc 30 s datu; citādi iestatījumos ievadītā. Slēdzis `S.curAuto`.
+- **Stūre skats (`2026-12-01.4`):** rāmī kurss no kompasa (ja ir), COG kā punkts uz skalas; sarkanā/zaļā zona ap vēju "T" ±mērķa TWA augšvējā, blāvāka aizvējā; "A" = šķietamais vējš; straume (violeta, mērīta/ievadīta) un AWA·AWS apakšējos stūros; apakšā mērķa TWA pēc režīma (augšvējš/aizvējš/šķērsvējš) un polāras BSP pie tagadējā TWA, lai % sakrīt; "ZĪME AIZMUGURĒ", ja zīme >110° no kursa.
 - **Eksports:** CSV (`laiks_utc,lat,lon,sog_kn,cog_deg,…,telefons_nostiprinats,bsp_kn,aws_kn,awa_deg,tws_kn,twa_deg,kurss_deg,sniegums_pct,polaras_bsp_kn,avots`), GPX, JSON. Instrumentu lauki ierakstā kopš `2026-12-01.1`.
 - **Pozīcija:** telefona GPS; ja tā nav (piem., `http://` lapa iOS), no Signal K `navigation.position` ("Jahtas GPS"). No privātas `http://` adreses (ESP32/Pi) Signal K ieslēdzas automātiski uz tā paša hosta portu 3000.
 
