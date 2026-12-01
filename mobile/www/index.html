@@ -1342,8 +1342,8 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
 
   /* current: arrow + speed in the centre */
   const CN=curNow(),ck=len(CN.v)/KN;
-  {const x0=22,y0=Hc-40;if(ck>0.05){g.save();g.translate(x0,y0);g.rotate(A(brg(CN.v))+Math.PI/2);g.fillStyle=PURP;g.beginPath();g.moveTo(0,-14);g.lineTo(8,8);g.lineTo(-8,8);g.closePath();g.fill();g.restore()}
-    g.textAlign="left";g.fillStyle=PURP;g.font="700 22px "+FN;g.fillText(dec(ck,1)+" kn",x0+16,y0);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText("straume · "+CN.src,x0-14,y0+22);g.textAlign="center"}
+  {const y0=cy+Ri*.12;if(ck>0.05){g.save();g.translate(cx,y0);g.rotate(A(brg(CN.v))+Math.PI/2);g.fillStyle=PURP;g.beginPath();g.moveTo(0,-18);g.lineTo(11,10);g.lineTo(0,5);g.lineTo(-11,10);g.closePath();g.fill();g.restore()}
+    g.textAlign="center";g.fillStyle=PURP;g.font="700 20px "+FN;g.fillText(dec(ck,1),cx,y0+34);g.fillStyle=MUT;g.font="10px sans-serif";g.fillText("straume, kn",cx,y0+50);g.fillText(CN.src,cx,y0+62)}
   /* 9: apparent wind numbers, bottom-right corner */
   if(I&&I.awa!=null&&I.aws!=null){g.textAlign="right";g.fillStyle=AMB;g.font="700 22px "+FN;g.fillText(Math.round(Math.abs(I.awa))+"° · "+dec(I.aws,1),Wc-6,Hc-40);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText("AWA · AWS, kn",Wc-6,Hc-18);g.textAlign="center"}
   /* labels: mark + layline / course */
@@ -1352,13 +1352,11 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
   if(r&&r.aim)g.fillText("Uz "+r.aim.label+" · "+dist(r.D)+(r.direct?" · kurss "+deg(r.hdg!=null?r.hdg:r.brg):""),6,12);
   if(r&&r.aim&&!r.direct&&r.t1!=null){const tS=r.cur==="S"?r.t1:r.t2,tP=r.cur==="S"?r.t2:r.t1,f=x=>x==null||x<0?"–":x<1?"tagad":mmss(x*1000);
     g.fillStyle=GRN;g.fillText("Layline Lb "+f(tS),6,48);g.fillStyle=RED;g.fillText("Kr "+f(tP),6+g.measureText("Layline Lb "+f(tS)+"  ").width,48);g.fillStyle=MUT}
-  const behind=r&&r.aim&&r.brg!=null&&(hI!=null||cg!=null)&&Math.abs(diff(r.brg,H))>110;
-  if(!behind&&w&&(hI!=null||cg!=null)&&has("orc")){const tw=diff(w.v,H),a=Math.abs(tw),sg=tw>=0?1:-1,ua=target(TWS()).ang,da=runTarget(TWS()).ang;let th=null;
+  if(w&&(hI!=null||cg!=null)&&has("orc")){const tw=diff(w.v,H),a=Math.abs(tw),sg=tw>=0?1:-1,ua=target(TWS()).ang,da=runTarget(TWS()).ang;let th=null;
     if(r&&r.aim&&r.direct&&r.hdg!=null)th=hI!=null?r.hdg:r.brg;else if(a<ua+15)th=w.v-sg*ua;else if(a>da-15)th=w.v-sg*da;
     if(th!=null){const d=Math.round(diff(th,H));g.textAlign="center";g.font="800 26px "+FN;
       if(Math.abs(d)<3){g.fillStyle=GRN;g.fillText("✓ KURSĀ",cx,80)}else{g.fillStyle=AMB;g.fillText(d<0?"◀ "+Math.abs(d)+"°":Math.abs(d)+"° ▶",cx,80)}
       g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif"}}
-  if(behind){g.textAlign="center";g.fillStyle=RED;g.font="800 16px "+FN;g.fillText("ZĪME AIZMUGURĒ · "+deg(r.brg),cx,80);g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif"}
   g.fillText(hI!=null?"Kurss: kompass"+(cg!=null?" · ▲ COG "+deg(cg):""):"Kurss: COG (GPS) ▲",6,30);
   g.textAlign="right";if(w)g.fillText("TWD "+deg(w.v)+" · "+dec(TWS(),0)+" kn",Wc-6,12);
   {const dp=depthNow();if(dp!=null){const lo=dp<(S.depthMin==null?3:S.depthMin);g.fillStyle=lo?RED:FG;g.font=(lo?"800 ":"700 ")+"20px "+FN;g.fillText(dec(dp,1)+" m",Wc-6,38);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText(lo?"SEKLS!":"dziļums",Wc-6,54);g.font="12px sans-serif"}}
@@ -1461,7 +1459,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-01.5";let updInfo=null;
+const APP_VER="2026-12-01.6";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
