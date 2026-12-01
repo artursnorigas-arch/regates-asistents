@@ -8,7 +8,7 @@ Burāšanas regates asistents telefonam un planšetei (pārlūkā, iOS un Androi
 - Publicēts: https://artursnorigas-arch.github.io/regates-asistents/ (GitHub Pages, zars `main`)
 - Repozitorijs: `artursnorigas-arch/regates-asistents`
 - Artefakts claude.ai: "Regates asistents" — https://claude.ai/artifact/WAnAidDUNYe5jjmh3iKJBt
-- Pašreizējā versija: `2026-12-01.1` (`APP_VER` kodā un `version.json`)
+- Pašreizējā versija: `2026-12-01.3` (`APP_VER` kodā un `version.json`)
 - Android APK: GitHub Release `android-latest` (testa versija planšetei)
 
 ## Faili
@@ -26,7 +26,8 @@ Burāšanas regates asistents telefonam un planšetei (pārlūkā, iOS un Androi
 - **Funkcijas (`MODS`, `has(m)`):** Free/Pro dalījuma nav (lēmums 2026-12-01). `core` darbojas vienmēr; `orc` (polāras, mērķa ātrums, sniegums), `course` (distance, laylines, zīmju apņemšana, laiks līdz finišam), `instr` (Signal K), `ais` ir ieslēgtas pēc noklusējuma, lietotājs tās var izslēgt iestatījumos (`S.off`).
 - **Stāvoklis:** `S` (iestatījumi, zīmes, polāras, halzes) → `localStorage["regate-v1"]`. Braucieni → IndexedDB `regate`, store `sess` (`{id,start,end,status,boat,course,pts[],ev}`).
 - **Avoti:** telefona GPS (Geolocation), kustības sensori (sasvērums, garensvēre, kompass ar "Nulle" kalibrāciju; ķeksis "Telefons nostiprināts"), Signal K WebSocket (noklusējums `ws://10.10.10.1:3000/signalk/v1/stream`): SOG/COG, STW, heading, AWA/AWS, TWS/TWA. Wake Lock, vibrācija, skaņas signāli (AudioContext). No `.6`: pilnekrāna režīms, GPS brīdinājums, manevra noteikšana.
-- **Starta procedūra:** 5/4 min, SINHR., signālu žurnāls (AP, X, 1. aizstāšana), PIN/RC fiksēšana vai koordinātas.
+- **Starta procedūra:** 5/4 min, SINHR., PIN/RC fiksēšana vai koordinātas. Komitejas signālu pogas (AP, X, 1. aizstāšana) un ±1 min korekcija izņemtas `2026-12-01.3` (tās der tiesnešiem, ne komandai).
+- **Darbību logs:** pieskāriens instrumentu panelim (ne pogai, ne vilkšana) atver logu: ↺ Jauns starts, STOP un saglabāt ierakstu (abi ar apstiprinājumu), pilnekrāns, dienas režīms. Aizveras pēc 10 s. Ieraksta laiks redzams cilņu rindā (● 1:18). Pēc starta panelī pogu nav.
 - **Vējš:** TWD no halžu kursiem vai instrumentiem; vēja maiņa (lift/header) pret atskaites kursu; straumes novērtējums.
 - **Eksports:** CSV (`laiks_utc,lat,lon,sog_kn,cog_deg,…,telefons_nostiprinats,bsp_kn,aws_kn,awa_deg,tws_kn,twa_deg,kurss_deg,sniegums_pct,polaras_bsp_kn,avots`), GPX, JSON. Instrumentu lauki ierakstā kopš `2026-12-01.1`.
 - **Pozīcija:** telefona GPS; ja tā nav (piem., `http://` lapa iOS), no Signal K `navigation.position` ("Jahtas GPS"). No privātas `http://` adreses (ESP32/Pi) Signal K ieslēdzas automātiski uz tā paša hosta portu 3000.
