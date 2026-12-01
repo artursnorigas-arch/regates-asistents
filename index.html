@@ -99,6 +99,7 @@ body.full .inst{height:calc(100dvh - env(safe-area-inset-bottom,0px) - env(safe-
 .ibtns{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
 .ibtns button{background:var(--i-btn);color:var(--i-fg);border:1px solid var(--i-seg);min-height:62px;font-family:var(--f-num);font-size:22px;letter-spacing:.08em}
 .ibtns button.set{border-color:var(--i-grn);color:var(--i-grn)}
+.ibtns.race{grid-template-columns:1fr}#iGun{-webkit-touch-callout:none}
 #iPin,#iRC{color:var(--i-mut);border-color:var(--i-seg)}#iPin.set,#iRC.set{background:var(--i-grn);border-color:var(--i-grn);color:#000;font-weight:800}#iPin.flash,#iRC.flash{outline:4px solid var(--i-fg);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{flex:0 0 auto;min-height:38px;padding:4px 12px;font-family:var(--f-num);font-size:17px;font-weight:700}
@@ -200,7 +201,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
           <button class="small" id="bMinus">−1 min</button>
           <button class="small" id="bPlus">+1 min</button>
         </div>
-        <p class="note">Parasti nevajag: ja nokavēji signālu, spied SĀKT un uzreiz SINHR. — taimeris noapaļo uz pilnu minūti uz leju.</p>
+        <p class="note">Parasti nevajag: ja nokavēji signālu, spied SĀKT un uzreiz SINHR. — taimeris noapaļo uz pilnu minūti uz leju. Apturēt procedūru var arī pilnekrānā: turi SĀKT/SINHR. 1,5 s; pēc starta — „↺ Jauns starts” (spied divreiz).</p>
       </details>
     </div>
 
@@ -890,7 +891,8 @@ $("bMinus").onclick=()=>{if(S.seq.running){S.seq.t0-=MIN;lastTick=Date.now();sav
 $("bPlus").onclick=()=>{if(S.seq.running){S.seq.t0+=MIN;lastTick=Date.now();save()}};
 let stopArm=0;
 $("bStop").onclick=()=>{const now=Date.now();if(now-stopArm>3000){stopArm=now;$("bStop").textContent="Apstiprināt";setTimeout(()=>{$("bStop").textContent="Apturēt"},3000);return}
-  S.seq.running=false;S.seq.ap=false;S.seq.fs=false;S.seq.xUntil=0;S.seq.offset=0;save();$("bStop").textContent="Apturēt";addLog("Procedūra apturēta")};
+  seqStop();$("bStop").textContent="Apturēt"};
+function seqStop(){S.seq.running=false;S.seq.ap=false;S.seq.fs=false;S.seq.xUntil=0;S.seq.offset=0;save();addLog("Procedūra apturēta")}
 $("bAP").onclick=()=>{const q=S.seq;
   if(!q.ap){q.ap=true;q.running=false;sound("2");save();addLog("AP pacelts — starts atlikts (2 signāli)")}
   else{q.ap=false;sound("1");beginSeq(Date.now()+MIN);addLog("AP nolaists (1 signāls) — brīdinājums pēc 1 min")}};
@@ -1263,7 +1265,15 @@ $("bFull").onclick=()=>{S.full=!S.full;save();applyFull()};
   el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)setScreen(S.scr+(dx<0?1:-1));x0=null},{passive:true})})();
 $("iPin").onclick=()=>$("bPin").click();
 $("iRC").onclick=()=>$("bCB").click();
-$("iGun").onclick=()=>{const q=S.seq;if(!q.running&&!q.ap&&!q.fs)$("bSig1").click();else if(q.running)$("bSync").click()};
+let gunHold=null,gunHeld=false,gunArm=0;
+const gunRace=()=>S.scr===0&&raceOn();
+$("iGun").addEventListener("pointerdown",()=>{gunHeld=false;clearTimeout(gunHold);const q=S.seq;if(gunRace()||!(q.running||q.ap||q.fs))return;
+  gunHold=setTimeout(()=>{gunHeld=true;seqStop();if(navigator.vibrate)try{navigator.vibrate(200)}catch(e){}},1500)});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>$("iGun").addEventListener(ev,()=>clearTimeout(gunHold)));
+$("iGun").addEventListener("contextmenu",e=>e.preventDefault());
+$("iGun").onclick=()=>{if(gunHeld){gunHeld=false;return}const q=S.seq;
+  if(gunRace()){const n=Date.now();if(n-gunArm>3000){gunArm=n;return}gunArm=0;seqStop();return}
+  if(!q.running&&!q.ap&&!q.fs)$("bSig1").click();else if(q.running)$("bSync").click()};
 let autoDone=0;
 function renderInst(){if($("p-inst").hidden)return;document.querySelector('#inav button[data-s="3"]').hidden=!S.order.length||!has("course");if(S.scr===3&&(!S.order.length||!has("course")))S.scr=2;const sc=SCREENS[S.scr]||SCREENS[0];$("inst").classList.toggle("day",!!S.day);
   const st=!!sc.steer;$("steer").hidden=!st;document.querySelectorAll("#inst .cell, #inst .ibar").forEach(e=>e.hidden=st);
@@ -1275,8 +1285,8 @@ function renderInst(){if($("p-inst").hidden)return;document.querySelector('#inav
   const B=(BARS[val(sc.bar)]||BARS.shift).f();$("iBL").textContent=B.l;$("ends").innerHTML="<span>"+(B.lt||"")+"</span><span>"+(B.rt||"")+"</span>";{const th=B.ticks?B.ticks.map(t=>'<span style="left:'+((10+t/B.step+.5)/21*100).toFixed(2)+'%">'+(t>0?"+":t<0?"−":"")+Math.abs(t)+"</span>").join(""):"";const T=$("ticks");if(T.dataset.h!==th){T.innerHTML=th;T.dataset.h=th}}
   const segs=$("segs").children;const n=B.v==null?0:Math.max(-10,Math.min(10,Math.round(B.v)));
   for(let i=0;i<21;i++){const k=i-10;let cls=i===10?"c":"";if(n<0&&k<0&&k>=n)cls+=B.neutral?" on n":" on l";if(n>0&&k>0&&k<=n)cls+=B.neutral?" on n":" on r";segs[i].className=cls}
-  $("ibtns").hidden=!sc.btns||(S.scr===0&&raceOn());$("startExtras").hidden=S.scr!==0;$("iPin").classList.toggle("set",endFresh("pin"));$("iRC").classList.toggle("set",endFresh("cb"));
-  $("iGun").textContent=S.seq.running?"SINHR.":"SĀKT"}
+  const race=gunRace();$("ibtns").hidden=!sc.btns;$("ibtns").classList.toggle("race",race);$("iPin").hidden=race;$("iRC").hidden=race;$("startExtras").hidden=S.scr!==0;$("iPin").classList.toggle("set",endFresh("pin"));$("iRC").classList.toggle("set",endFresh("cb"));
+  $("iGun").textContent=race?(Date.now()-gunArm<3000?"APSTIPRINĀT":"↺ JAUNS STARTS"):S.seq.running?"SINHR.":"SĀKT"}
 
 /* ---------- SailSteer-style compass ---------- */
 const twdHist=[];
@@ -1420,7 +1430,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-01.1";let updInfo=null;
+const APP_VER="2026-12-01.2";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
