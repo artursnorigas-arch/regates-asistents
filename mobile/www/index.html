@@ -23,6 +23,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15
 .wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px 96px;display:flex;flex-direction:column;gap:12px}
 .status{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-family:var(--f-num);font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;padding-block:6px;border-bottom:1px solid var(--line)}
 .status b{color:var(--fg);font-weight:700}
+@media (max-width:440px){.status{flex-wrap:nowrap;gap:0 10px;font-size:13px;white-space:nowrap;overflow:hidden}
+  .status>span:first-child{min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis}.status #simBadge{display:none}}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block;margin-right:4px;vertical-align:middle}
 .dot.ok{background:var(--good)} .dot.sim{background:var(--warn)}
 .badge{font-family:var(--f-body);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--warn);color:var(--bg);padding:2px 6px;border-radius:3px}
@@ -224,7 +226,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
 
   <!-- DISTANCE -->
   <section class="panel" id="p-mark" data-need="course" hidden>
-    <div class="card lockcard" data-mod="course"><h2>Visa distance un laylines · Pro</h2><p class="note">Zīmes, vārti, finišs, veidnes, laylines pēc ORC polārām, automātiska zīmju apņemšana un laiks līdz finišam ir maksas klucītis. Bezmaksas versijā pēc starta tiek rādīts kurss, ātrums, vēja maiņa pret halzi un laiks distancē.</p><button class="small" data-gopro="1">Ieslēgt Pro (izstrādes režīms)</button></div>
+    <div class="card lockcard" data-mod="course"><h2>Visa distance un laylines</h2><p class="note">Funkcija izslēgta iestatījumos. Ar to: zīmes, vārti, finišs, veidnes, laylines pēc ORC polārām, automātiska zīmju apņemšana un laiks līdz finišam.</p><button class="small" data-gopro="course">Ieslēgt</button></div>
     <div class="card">
       <h2 id="legHead">Distance</h2>
       <div class="chips" id="seqChips"></div>
@@ -324,7 +326,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
 
   <!-- KONKURENTI (AIS) -->
   <section class="panel" id="p-ais" data-need="ais" hidden>
-    <div class="card lockcard" data-mod="ais"><h2>AIS konkurenti · Pro</h2><p class="note">Līdz 3 konkurentiem no jahtas AIS uztvērēja ar laika starpību, tendenci, ātrumu un kursu.</p><button class="small" data-gopro="1">Ieslēgt Pro (izstrādes režīms)</button></div>
+    <div class="card lockcard" data-mod="ais"><h2>AIS konkurenti</h2><p class="note">Funkcija izslēgta iestatījumos. Ar to: līdz 3 konkurentiem no jahtas AIS uztvērēja ar laika starpību, tendenci, ātrumu un kursu.</p><button class="small" data-gopro="ais">Ieslēgt</button></div>
     <div class="card">
       <h2>Konkurenti · AIS</h2>
       <p class="note" id="aisSrc">–</p>
@@ -367,11 +369,10 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
   <!-- IESTATĪJUMI -->
   <section class="panel" id="p-set" hidden>
     <div class="card">
-      <h2>Licence un klucīši</h2>
+      <h2>Funkcijas</h2>
       <p class="note" id="verTxt">Versija</p>
-      <label>Licence (izstrādes režīms)<select id="sLic"><option value="free">Free — bezmaksas pamats</option><option value="pro">Pro — visi klucīši</option></select></label>
       <div id="modList"></div>
-      <p class="note">Pirms maksājumu sistēmas licenci var pārslēgt šeit testēšanai. Īstajā versijā Pro atslēgs pirkums laivas kontā.</p>
+      <p class="note">Izslēdz funkcijas, kuras neizmanto; tās pazūd no ekrāniem. Pamats darbojas vienmēr.</p>
     </div>
     <div class="card">
       <h2>Starta procedūra</h2>
@@ -452,7 +453,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
       <ol class="log" id="log" reversed></ol>
     </div>
     <div class="card" data-needcard="instr">
-      <h2>Signal K (jahtas tīkls) · Pro</h2>
+      <h2>Signal K (jahtas tīkls)</h2>
       <label>Servera adrese<input id="sSkUrl" inputmode="url" autocapitalize="off" spellcheck="false"></label>
       <label class="check"><input type="checkbox" id="sSkOn">Savienoties ar Signal K</label>
       <p class="note" id="skStat">–</p>
@@ -489,7 +490,7 @@ const EX_POLAR={name:"Gabriel LAT-3 · ORC Club 2026, Nr. 040/26",tws:[4,6,8,10,
   spd:[[4.12,5.63,6.62,7.19,7.48,7.61,7.68,7.74,7.74],[4.42,5.92,6.86,7.37,7.64,7.78,7.86,7.93,7.96],[4.65,6.12,7.02,7.49,7.78,7.98,8.12,8.27,8.37],[4.53,5.99,6.96,7.49,7.81,8.06,8.27,8.62,8.84],
        [4.24,5.91,7.06,7.66,8.01,8.29,8.49,8.84,9.15],[4.10,5.75,6.92,7.59,8.00,8.36,8.71,9.25,9.65],[3.59,5.16,6.38,7.26,7.78,8.18,8.58,9.47,10.43],[2.98,4.38,5.56,6.57,7.32,7.79,8.17,8.98,9.92]],
   run:[2.58,3.79,4.82,5.70,6.45,7.06,7.53,8.25,9.00],gybe:[140.8,144.7,148.9,152.3,157.9,165.1,170.9,177.2,172.7]};
-const DEF={license:"free",comp:[],skUrl:"ws://10.10.10.1:3000/signalk/v1/stream?subscribe=none",skOn:false,cb:null,pin:null,marks:{},order:[],leg:0,finished:false,inZone:false,minD:0,zone:40,raceStart:null,twd:null,twdSrc:"auto",tacks:{S:null,P:null},polar:EX_POLAR,tws:10,leeway:3,twsK:1,curSet:0,curKn:0,laySrc:"orc",day:false,autoRace:false,c1:"sog",c2:"cog",cbar:"shift",bow:8,scr:0,
+const DEF={off:{},comp:[],skUrl:"ws://10.10.10.1:3000/signalk/v1/stream?subscribe=none",skOn:false,cb:null,pin:null,marks:{},order:[],leg:0,finished:false,inZone:false,minD:0,zone:40,raceStart:null,twd:null,twdSrc:"auto",tacks:{S:null,P:null},polar:EX_POLAR,tws:10,leeway:3,twsK:1,curSet:0,curKn:0,laySrc:"orc",day:false,autoRace:false,c1:"sog",c2:"cog",cbar:"shift",bow:8,scr:0,
   seq:{type:"5",n:1,prep:"P",running:false,t0:0,offset:0,ap:false,fs:false,xUntil:0,log:[]},
   horn:true,beep:true,loss:15,sim:false};
 let S;
@@ -608,13 +609,14 @@ function loadSample(){S.cb=move(SIM_O,320,120);S.pin=move(move(SIM_O,140,120),23
 /* ---------- modules ("Lego" bricks) & licence ---------- */
 const MODS={core:{n:"Pamats: starts, līnija, kurss, ātrums, vēja maiņa pret halzi, laiks distancē, ieraksts un eksports",free:true},
   orc:{n:"ORC polāras, mērķa ātrums un sniegums"},course:{n:"Visa distance, laylines, zīmju apņemšana, laiks līdz finišam"},
-  instr:{n:"Jahtas instrumenti (Signal K): vējš, log, kompass"},ais:{n:"AIS konkurenti"},crew:{n:"Komanda un lomu ekrāni (drīzumā)"},
-  boat:{n:"Laivas profils: ORC sertifikāti, buras (drīzumā)"},analysis:{n:"Analīze mākonī (drīzumā)"}};
-function has(m){return !!(MODS[m]&&(MODS[m].free||S.license==="pro"))}
+  instr:{n:"Jahtas instrumenti (Signal K): vējš, log, kompass"},ais:{n:"AIS konkurenti"}};
+function has(m){return !!(MODS[m]&&(MODS[m].free||!(S.off&&S.off[m])))}
 function applyLocks(){document.querySelectorAll("[data-need]").forEach(el=>el.classList.toggle("locked",!has(el.dataset.need)));
   document.querySelectorAll("[data-needcard]").forEach(el=>el.hidden=!has(el.dataset.needcard));
-  const ml=$("modList");if(ml)ml.innerHTML=Object.entries(MODS).map(([k,m])=>'<div class="mrow2"><span>'+m.n+'</span><span class="tag'+(has(k)?" on":"")+'">'+(m.free?"Bezmaksas":has(k)?"Ieslēgts":"Pro")+'</span></div>').join("");if(typeof renderInst==="function")renderInst()}
-document.addEventListener("click",e=>{if(e.target.closest("[data-gopro]")){S.license="pro";save();applyLocks();fillSettings&&fillSettings()}});
+  const ml=$("modList");if(ml)ml.innerHTML=Object.entries(MODS).map(([k,m])=>m.free?'<div class="mrow2"><span>'+m.n+'</span><span class="tag on">Vienmēr</span></div>':'<label class="check"><input type="checkbox" data-modt="'+k+'"'+(has(k)?" checked":"")+'>'+m.n+'</label>').join("");if(typeof renderInst==="function")renderInst()}
+function setMod(k,on){S.off=S.off||{};if(on)delete S.off[k];else S.off[k]=true;save();applyLocks();if(!has("instr")&&!has("ais")){S.skOn=false;skClose()}if(typeof fillSettings==="function")fillSettings();if(typeof renderMark==="function")renderMark()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-gopro]");if(b)setMod(b.dataset.gopro,true)});
+document.addEventListener("change",e=>{const c=e.target.closest("[data-modt]");if(c)setMod(c.dataset.modt,c.checked)});
 
 /* ---------- tack reference: lift/header without wind instruments (core) ---------- */
 const TK={hist:[],side:"A",refs:{A:null,B:null},pending:null,lastTack:0,count:0};
@@ -653,7 +655,11 @@ function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,
 function recSaveDraft(){if(REC.on)dbPut(sessObj("recording"))}
 async function recStop(reason){if(!REC.on)return;REC.ev.push({t:Date.now(),e:reason||"stop"});const o=sessObj("done");REC.on=false;await dbPut(o);addLog("Brauciens saglabāts ("+hms(o.end-o.start)+")");selSess=o.id;if(!$("p-log").hidden)renderLogTab()}
 function recTick(now){let hp_,c_;if(!REC.on)return;const p=pos();if(!p||now-REC.last<1000)return;REC.last=now;const v=velocity(),sh=tackShift(),w=twd();
-  REC.pts.push({t:now,lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),sog:v?+(len(v)/KN).toFixed(2):null,cog:v&&len(v)>.3?Math.round(brg(v)):null,dev:sh?Math.round(sh.dev):null,lift:sh&&sh.lift!=null?Math.round(sh.lift):null,twd:w?Math.round(w.v):null,tack:TK.side,heel:(hp_=heelPitch())?Math.round(hp_.heel):null,pitch:hp_?Math.round(hp_.pitch):null,comp:(c_=compassNow())!=null?Math.round(c_):null,mnt:S.mounted?1:0})}
+  REC.pts.push({t:now,lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),sog:v?+(len(v)/KN).toFixed(2):null,cog:v&&len(v)>.3?Math.round(brg(v)):null,dev:sh?Math.round(sh.dev):null,lift:sh&&sh.lift!=null?Math.round(sh.lift):null,twd:w?Math.round(w.v):null,tack:TK.side,heel:(hp_=heelPitch())?Math.round(hp_.heel):null,pitch:hp_?Math.round(hp_.pitch):null,comp:(c_=compassNow())!=null?Math.round(c_):null,mnt:S.mounted?1:0,...recInst(now)})}
+/* instrument and performance fields of a recorded point (null when not available) */
+function recInst(now){const I=live.inst&&now-live.inst.t<5000?live.inst:null,P=live.perf&&now-live.perf.t<5000?live.perf:null,r=(x,d)=>x==null||!isFinite(x)?null:+x.toFixed(d);
+  return{bsp:r(I&&I.bsp,2),aws:r(I&&I.aws,1),awa:r(I&&I.awa,0),tws:r(I&&I.tws,1),twa:r(I&&I.twa,0),hdg:r(I&&I.hdg,0),
+    perf:r(P&&P.pct,1),tbsp:r(P&&P.pol,2),src:I?I.src:P?P.src:null}}
 setInterval(recSaveDraft,30000);
 let stopArmI=0;
 $("iStop").onclick=()=>{const n=Date.now();if(n-stopArmI>3000){stopArmI=n;$("iStop").textContent="APSTIPRINĀT";setTimeout(()=>$("iStop").textContent="STOP",3000);return}recStop("stop");$("iStop").textContent="STOP"};
@@ -682,7 +688,7 @@ function drawSess(o){const cv=$("sessCv"),dpr=window.devicePixelRatio||1,W_=cv.c
   for(let i=1;i<Q.length;i++){const f=(P[i].sog||0)/mx;g.strokeStyle="hsl("+Math.round(220-200*f)+",70%,50%)";g.beginPath();g.moveTo(...Pp(Q[i-1]));g.lineTo(...Pp(Q[i]));g.stroke()}
   o.ev.filter(e=>e.e==="halze").forEach(e=>{const k=P.findIndex(x=>x.t>=e.t);if(k<0)return;const [x,y]=Pp(Q[k]);g.fillStyle=css("--fg");g.beginPath();g.arc(x,y,3.5,0,7);g.fill()});
   g.fillStyle=css("--muted");g.font="11px "+css("--f-num");g.fillText("Krāsa: ātrums (zils lēni → sarkans ātri) · punkti: halzes",8,H-8)}
-function toCSV(o){const h="laiks_utc,lat,lon,sog_kn,cog_deg,novirze_no_halzes_deg,lift_deg,twd_deg,halze,sasverums_deg,garensvere_deg,kompass_deg,telefons_nostiprinats";return h+"\n"+o.pts.map(x=>[new Date(x.t).toISOString(),x.lat,x.lon,x.sog??"",x.cog??"",x.dev??"",x.lift??"",x.twd??"",x.tack,x.heel??"",x.pitch??"",x.comp??"",x.mnt??""].join(",")).join("\n")+"\n"}
+function toCSV(o){const h="laiks_utc,lat,lon,sog_kn,cog_deg,novirze_no_halzes_deg,lift_deg,twd_deg,halze,sasverums_deg,garensvere_deg,kompass_deg,telefons_nostiprinats,bsp_kn,aws_kn,awa_deg,tws_kn,twa_deg,kurss_deg,sniegums_pct,polaras_bsp_kn,avots";return h+"\n"+o.pts.map(x=>[new Date(x.t).toISOString(),x.lat,x.lon,x.sog??"",x.cog??"",x.dev??"",x.lift??"",x.twd??"",x.tack,x.heel??"",x.pitch??"",x.comp??"",x.mnt??"",x.bsp??"",x.aws??"",x.awa??"",x.tws??"",x.twa??"",x.hdg??"",x.perf??"",x.tbsp??"",x.src??""].join(",")).join("\n")+"\n"}
 function toGPX(o){const pt=o.pts.filter(x=>x.lat!=null).map(x=>'<trkpt lat="'+x.lat+'" lon="'+x.lon+'"><time>'+new Date(x.t).toISOString()+'</time>'+(x.sog!=null?'<extensions><speed>'+(x.sog*KN).toFixed(2)+'</speed>'+(x.cog!=null?'<course>'+x.cog+'</course>':'')+'</extensions>':'')+'</trkpt>').join("\n");
   return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Regates asistents" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>'+new Date(o.start).toISOString()+'</name><trkseg>\n'+pt+'\n</trkseg></trk>\n</gpx>\n'}
 async function exportFile(name,text,mime){const msg=$("expMsg");
@@ -707,15 +713,19 @@ function aisUpdate(mmsi,u){const a=live.ais[mmsi]||(live.ais[mmsi]={mmsi,name:""
 let skWs=null,skSelf=null,skState="izslēgts",skRetry=null;
 /* own instruments (Signal K SI units: m/s, rad; angleApparent + = wind from starboard) */
 const SK_SELF=["navigation.speedThroughWater","environment.wind.speedApparent","environment.wind.angleApparent","environment.wind.speedTrue","environment.wind.angleTrueWater","navigation.headingTrue","navigation.headingMagnetic","navigation.magneticVariation"],SKI={};
-function skInst(ups){const t=Date.now();ups.forEach(up=>(up.values||[]).forEach(v=>{if(typeof v.value==="number"&&isFinite(v.value))SKI[v.path]={v:v.value,t}}));
-  const g=p=>SKI[p]&&t-SKI[p].t<5000?SKI[p].v:null;const stw=g("navigation.speedThroughWater"),aws=g("environment.wind.speedApparent"),awa=g("environment.wind.angleApparent");
+function skInst(ups){const t=Date.now();let fix=null;ups.forEach(up=>(up.values||[]).forEach(v=>{if(typeof v.value==="number"&&isFinite(v.value))SKI[v.path]={v:v.value,t};
+    else if(v.path==="navigation.position"&&v.value&&isFinite(v.value.latitude)&&isFinite(v.value.longitude))fix={lat:v.value.latitude,lon:v.value.longitude}}));
+  const g=p=>SKI[p]&&t-SKI[p].t<5000?SKI[p].v:null;
+  /* yacht GPS from Signal K when the phone has no GPS fix (http page, permission denied, no signal) */
+  if(fix&&!S.sim&&!(live.src==="gps"&&pos()&&t-pos().t<3000)){const c=g("navigation.courseOverGroundTrue");live.src="sk";live.err=null;live.acc=null;
+    pushFix({t,lat:fix.lat,lon:fix.lon,spd:g("navigation.speedOverGround"),hdg:c!=null?c/D2R:null})}const stw=g("navigation.speedThroughWater"),aws=g("environment.wind.speedApparent"),awa=g("environment.wind.angleApparent");
   if(stw==null)return;let tws=null,twa=null,how;
   /* preferred: true wind computed here from apparent wind + BSP, so it is always water-referenced even if the plotter uses SOG */
   if(aws!=null&&awa!=null){const x=aws*Math.sin(awa),y=aws*Math.cos(awa)-stw;tws=Math.hypot(x,y);twa=Math.atan2(x,y);how="AW+BSP"}
   else{tws=g("environment.wind.speedTrue");twa=g("environment.wind.angleTrueWater");how="TW"}
   const hT=g("navigation.headingTrue"),hM=g("navigation.headingMagnetic"),mv=g("navigation.magneticVariation");
   const hdg=hT!=null?hT/D2R:hM!=null?(hM+(mv||0))/D2R:null;
-  live.inst={bsp:stw/KN,tws:tws!=null?tws/KN:null,twa:twa!=null?twa/D2R:null,hdg,t,src:"inst",how};windUpdate(live.inst)}
+  live.inst={bsp:stw/KN,tws:tws!=null?tws/KN:null,twa:twa!=null?twa/D2R:null,aws:aws!=null?aws/KN:null,awa:awa!=null?awa/D2R:null,hdg,t,src:"inst",how};windUpdate(live.inst)}
 /* instrument wind: TWD = heading + TWA (water-referenced); fast (~15 s) and long (~5 min) averages; TWS ~10 s */
 live.wind=null;
 function windUpdate(I){if(I.tws==null)return;const t=I.t,W=live.wind,dt=W?(t-W.t)/1000:0,f=tau=>W&&dt<10?1-Math.exp(-dt/tau):1;
@@ -970,7 +980,7 @@ function fillInstSettings(){const opts=Object.entries(METRICS).map(([k,m])=>'<op
   $("sMount").checked=!!S.mounted;$("sMountOri").value=S.mountOri||"vert";$("sC1").value=S.c1;$("sC2").value=S.c2;$("sCB").value=S.cbar;$("sDay").checked=!!S.day;$("sBow").value=S.bow||0}
 $("bInstSave").onclick=()=>{S.c1=$("sC1").value;S.c2=$("sC2").value;S.cbar=$("sCB").value;S.day=$("sDay").checked;
   const b=parseFloat(String($("sBow").value).replace(",","."));S.bow=isFinite(b)?Math.max(0,Math.min(15,b)):0;save();$("setMsg").textContent="Ekrāna iestatījumi saglabāti."};
-function fillSettings(){fillInstSettings();$("sLic").value=S.license;$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
+function fillSettings(){fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
   $("sHorn").checked=S.horn;$("sBeep").checked=S.beep;$("sTwd").value=S.twd==null?"":Math.round(S.twd);$("sTwdSrc").value=S.twdSrc;$("sSim").checked=S.sim;
   llSet("cb",S.cb);llSet("pin",S.pin)}
 $("sType").onchange=e=>{S.seq.type=e.target.value;save();idleLabels()};
@@ -995,8 +1005,11 @@ $("bTwd").onclick=()=>{const v=parseFloat($("sTwd").value);if(isFinite(v)){S.twd
 const num=id=>{const v=parseFloat(String($(id).value).replace(",","."));return isFinite(v)?v:null};
 $("bCoords").onclick=()=>{const g=(a,b)=>{const la=num(a),lo=num(b);return la!=null&&lo!=null&&Math.abs(la)<=90&&Math.abs(lo)<=180?{lat:la,lon:lo}:null};
   const cb=llGet("cb"),pin=llGet("pin");if(cb)S.cb=cb;if(pin)S.pin=pin;syncStart();save();$("setMsg").textContent="Koordinātas saglabātas."};
-$("sLic").onchange=e=>{S.license=e.target.value;save();applyLocks();if(!has("instr")&&!has("ais")){S.skOn=false;skClose()}renderMark()};
-$("sSkOn").onchange=e=>{S.skOn=e.target.checked;S.skUrl=$("sSkUrl").value.trim();save();S.skOn?skConnect():skClose()};
+
+/* opened from the boat's own server (ESP32 / Pi, plain http on a private address): its Signal K is on the same host, port 3000 */
+function boatServer(){const h=location.hostname;if(location.protocol!=="http:"||!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)||S.skUserOff)return;
+  S.skUrl="ws://"+h+":3000/signalk/v1/stream?subscribe=none";S.skOn=true;save()}
+$("sSkOn").onchange=e=>{S.skUserOff=!e.target.checked;S.skOn=e.target.checked;S.skUrl=$("sSkUrl").value.trim();save();S.skOn?skConnect():skClose()};
 $("sSkUrl").onchange=e=>{S.skUrl=e.target.value.trim();save();if(S.skOn)skConnect()};
 $("sSim").onchange=e=>{S.sim=e.target.checked;if(S.sim&&!S.pin&&!S.cb){loadSample();fillSettings&&fillSettings()}save();applySource()};
 $("bSample").onclick=()=>{loadSample();fillSettings();renderCourseEditor();$("setMsg").textContent="Parauga distance ielādēta: Rīgas līcis, vējš 230°, vējš–aizvējš 1 NM, 2 apļi."};
@@ -1009,8 +1022,9 @@ function applySource(){if(S.sim)startSim();else{stopSim();live.hist=[];live.trac
 function renderStatus(){const v=velocity();const dotEl=$("gpsDot");
   if(live.src==="sim"){dotEl.className="dot sim";$("gpsTxt").textContent="SIM"}
   else if(live.src==="gps"&&pos()&&Date.now()-pos().t<5000){dotEl.className="dot ok";$("gpsTxt").textContent="±"+Math.round(live.acc||0)+" m"}
+  else if(live.src==="sk"&&pos()&&Date.now()-pos().t<5000){dotEl.className="dot ok";$("gpsTxt").textContent="Jahtas GPS"}
   else{dotEl.className="dot";$("gpsTxt").textContent=live.err||"Gaida GPS…"}
-  {const ok=live.src==="sim"||(live.src==="gps"&&pos()&&Date.now()-pos().t<5000),gw=$("gpsWarn");gw.hidden=ok;if(!ok)gw.textContent=live.err?live.err.toUpperCase()+" — rādījumi nav aktuāli":pos()?"GPS NAV "+Math.round((Date.now()-pos().t)/1000)+" s — rādījumi nav aktuāli":"Gaida GPS signālu…"}
+  {const ok=live.src==="sim"||((live.src==="gps"||live.src==="sk")&&pos()&&Date.now()-pos().t<5000),gw=$("gpsWarn");gw.hidden=ok;if(!ok)gw.textContent=live.err?live.err.toUpperCase()+" — rādījumi nav aktuāli":pos()?"GPS NAV "+Math.round((Date.now()-pos().t)/1000)+" s — rādījumi nav aktuāli":"Gaida GPS signālu…"}
   $("stSog").textContent=v?dec(len(v)/KN,1):"–";$("stBsp").textContent=live.perf?(live.perf.src==="gps"?"≈":"")+dec(live.perf.bspS,1):"–";$("stCog").textContent=v&&len(v)>.3?deg(brg(v)).replace("°",""):"–";
   const w=twd();$("stTwd").textContent=w?deg(w.v).replace("°",""):"–"}
 
@@ -1051,7 +1065,7 @@ function renderLine(now,remain){const p=pos(),v=velocity(),set=(id,t,c)=>{const 
       set("lBias",dec(Math.abs(diff(brg(n),w.v)),0)+"°")}}
   if(!p){set("lDist","–");set("lTtl","–");set("lBurn","–");return}
   const B=xy(p,o);
-  const d=dot(B,n);const ocs=d>0&&remain!=null&&remain>0;set("lDist",(d>0?"+":"")+dist(d).replace(/^(\d)/,"$1"),ocs?"bad":"");
+  const d=dot(B,n);const ocs=d>0&&remain!=null&&remain>0;set("lDist",d>0?"pāri "+dist(d):dist(-d),ocs?"bad":"");
   const vn=v?dot(v,n):0;
   if(d<0&&vn>.2){const ttl=-d/vn*1000;set("lTtl",mmss(ttl));if(remain!=null&&remain>0){const b=remain-ttl;set("lBurn",mmss(b,true),b<0?"bad":b<10000?"warn":"good")}else set("lBurn","–")}
   else{set("lTtl",d>=0?"aiz līnijas":"–",d>=0&&ocs?"bad":"");set("lBurn","–")}}
@@ -1193,7 +1207,7 @@ const METRICS={
   pitch:{l:"Garensvēre",f:()=>{const h=heelPitch();return h?{t:(h.pitch>0?"+":"")+Math.round(h.pitch)+"°"}:{t:"–"}}},
   comp:{l:"Kompass (telefons)",f:()=>{const c=compassNow();return{t:c!=null?deg(c):"–"}}},
   timer:{l:"Taimeris",f:()=>({t:CLK.clock,c:CLK.urgent?"red":""})},
-  line:{l:"Līdz līnijai, m",lf:()=>S.mounted?"Līdz līnijai, m":"Līdz līnijai, m · telefons nav nostiprināts",f:()=>{const L=lineNow();if(!L)return{t:S.cb&&S.pin?"–":"---"};const r=CLK.remain;return{t:(L.d>0?"+":"")+String(Math.abs(L.d)<100?L.d.toFixed(1):Math.round(L.d)).replace(".",","),c:L.d>0&&r!=null?"red":""}}},
+  line:{l:"Līdz līnijai, m",lf:()=>{const L=lineNow();return(L&&L.d>0?"PĀRI LĪNIJAI, m":"Līdz līnijai, m")+(S.mounted?"":" · telefons nav nostiprināts")},f:()=>{const L=lineNow();if(!L)return{t:S.cb&&S.pin?"–":"---"};const r=CLK.remain,a=Math.abs(L.d);return{t:String(a<100?a.toFixed(1):Math.round(a)).replace(".",","),c:L.d>0&&r!=null?"red":""}}},
   burn:{l:"Rezerve",f:()=>{const L=lineNow(),r=CLK.remain;if(!L||r==null||L.d>=0||L.vn<=.2)return{t:"–"};const b=r-(-L.d/L.vn*1000);return{t:mmss(b,true),c:b<0?"red":b<10000?"amb":"grn"}}},
   sog:{l:"SOG, kn",f:()=>{const v=velocity();return{t:v?dec(len(v)/KN,1):"–"}}},
   cog:{l:"COG",f:()=>{const v=velocity();return{t:v&&len(v)>.3?deg(brg(v)):"–"}}},
@@ -1254,7 +1268,7 @@ let autoDone=0;
 function renderInst(){if($("p-inst").hidden)return;document.querySelector('#inav button[data-s="3"]').hidden=!S.order.length||!has("course");if(S.scr===3&&(!S.order.length||!has("course")))S.scr=2;const sc=SCREENS[S.scr]||SCREENS[0];$("inst").classList.toggle("day",!!S.day);
   const st=!!sc.steer;$("steer").hidden=!st;document.querySelectorAll("#inst .cell, #inst .ibar").forEach(e=>e.hidden=st);
   $("irec").hidden=!(REC.on&&(S.scr!==0||raceOn()));if(REC.on)$("recTxt").textContent="● Ieraksts "+hms(Date.now()-REC.start);
-  if(sc.pro&&!has(sc.pro)){$("ibtns").hidden=true;$("startExtras").hidden=true;$("iL1").textContent="Pro klucītis";$("iV1").textContent="PRO";$("iV1").className="iv amb";$("iV1").style.fontSize="";$("iL2").textContent="Ieslēdz Pro iestatījumos";$("iV2").textContent="–";$("iV2").className="iv";$("iBL").textContent="";$("ends").innerHTML="";$("ticks").innerHTML="";$("ticks").dataset.h="";return}
+  if(sc.pro&&!has(sc.pro)){$("ibtns").hidden=true;$("startExtras").hidden=true;$("iL1").textContent="Funkcija izslēgta";$("iV1").textContent="IZSL.";$("iV1").className="iv amb";$("iV1").style.fontSize="";$("iL2").textContent="Ieslēdz iestatījumos";$("iV2").textContent="–";$("iV2").className="iv";$("iBL").textContent="";$("ends").innerHTML="";$("ticks").innerHTML="";$("ticks").dataset.h="";return}
   if(st){$("ibtns").hidden=true;$("startExtras").hidden=true;drawSteer();return}
   const val=k=>typeof k==="function"?k():k;
   [[val(sc.a),"iL1","iV1"],[val(sc.b),"iL2","iV2"]].forEach(([k,l,v])=>{const M=METRICS[k]||METRICS.sog,r=M.f();$(l).textContent=M.lf?M.lf():M.l;const e=$(v);e.textContent=r.t;e.className="iv"+(r.c?" "+r.c:"");const L=String(r.t).length;e.style.fontSize=L>5?"min("+(27*5/L).toFixed(1)+"vw,15dvh,170px)":""});
@@ -1309,7 +1323,7 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
   if(r&&r.aim)g.fillText("Uz "+r.aim.label+" · "+dist(r.D)+(r.lay!=null&&!r.direct?" · layline "+(r.lay>0?mmss(r.lay*1000):"tagad"):r.direct?" · taisni":""),6,12);
   g.textAlign="right";if(w)g.fillText("TWD "+deg(w.v)+" · "+dec(TWS(),0)+" kn",Wc-6,12);
   /* bottom numbers */
-  if(w&&v&&len(v)>.3){const t=diff(w.v,H),a=Math.abs(t);$("sTwa").textContent=Math.round(a)+"°"+(t>=0?"L":"K");$("sTwa").style.color=t>=0?GRN:RED;
+  if(w&&v&&len(v)>.3){const t=diff(w.v,H),a=Math.abs(t);$("sTwa").textContent=Math.round(a)+"° "+(t>=0?"Lb":"Kr");$("sTwa").style.color=t>=0?GRN:RED;
     const tt=!has("orc")?0:r&&r.twaT!=null?r.twaT:(a<90?target(TWS()).ang:runTarget(TWS()).ang);$("sTwaT").textContent=has("orc")?"mērķis "+Math.round(tt)+"°":(t>=0?"labā halze":"kreisā halze")}
   else{$("sTwa").textContent="–";$("sTwa").style.color="";$("sTwaT").textContent=w?"–":"TWD nav"}
   const PI_=live.perf&&live.perf.src!=="gps"?live.perf:null;$("sSpdL").textContent=PI_?"BSP, kn":"SOG, kn";
@@ -1406,7 +1420,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-10-25.7";let updInfo=null;
+const APP_VER="2026-12-01.1";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
@@ -1417,7 +1431,7 @@ $("updBtn").onclick=()=>{if(REC.on){addLog("Atjaunini pēc STOP");return}save();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpd()});
 setInterval(()=>{checkUpd();showUpd()},5*60*1000);setTimeout(checkUpd,3000);
 $("verTxt").textContent="Versija "+APP_VER+(updOk()?" · atjauninājumi tiek pārbaudīti automātiski":"");
-["a","cb","pin"].forEach(llWire);applyFull();if(S.skOn&&(has("instr")||has("ais")))skConnect();applyLocks();dbOpen().then(async()=>{const all=await dbAll();for(const o of all)if(o.status==="recording"){o.status="pārtraukts";await dbPut(o)}});fillSettings();idleLabels();renderLog();renderCourseEditor();methUI();applySource();frame();renderMark();setScreen(S.scr||0);
+["a","cb","pin"].forEach(llWire);applyFull();boatServer();if(S.skOn&&(has("instr")||has("ais")))skConnect();applyLocks();dbOpen().then(async()=>{const all=await dbAll();for(const o of all)if(o.status==="recording"){o.status="pārtraukts";await dbPut(o)}});fillSettings();idleLabels();renderLog();renderCourseEditor();methUI();applySource();frame();renderMark();setScreen(S.scr||0);
 })();
 </script>
 </body></html>
