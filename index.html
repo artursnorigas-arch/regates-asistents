@@ -456,6 +456,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
       <h2>Signal K (jahtas tīkls)</h2>
       <label>Servera adrese<input id="sSkUrl" inputmode="url" autocapitalize="off" spellcheck="false"></label>
       <label class="check"><input type="checkbox" id="sSkOn">Savienoties ar Signal K</label>
+      <label>Sekla ūdens brīdinājums, m (0 = izslēgts)<input id="sDepthMin" inputmode="decimal"></label>
       <p class="note" id="skStat">–</p>
       <p class="note">No Signal K tiek ņemti AIS mērķi (konkurenti) un savas jahtas BSP, šķietamais vējš (no tiem lietotne pati rēķina patieso vēju pret ūdeni) — sniegumam pret ORC polārām, kā arī kurss: no tā rēķina TWD (vēja virzienu) startam un vēja maiņām bez manuālas ievades. Savienojums strādā, ja lietotne atvērta no paša Signal K servera (http), jo no https lapas pārlūks neļauj atvērt ws:// savienojumu.</p>
     </div>
@@ -598,7 +599,7 @@ const SIM_FLEET=[{mmsi:"275000301",name:"Aralez",f:.95,early:200,off:[30,120]},{
 function startSim(){stopSim();stopGPS();live.hist=[];live.track=[];live.src="sim";live.acc=3;live.err=null;
   sim.p=move(SIM_O,50,250);sim.board="S";
   sim.fleet=SIM_FLEET.map(b=>({...b,p:move(sim.p,b.off[0],Math.abs(b.off[1])),board:b.off[1]<0?"P":"S",leg:S.leg}));
-  const step=()=>{const t=Date.now(),v=simVel(t);sim.p=ll(v,sim.p);pushFix({t,lat:sim.p.lat,lon:sim.p.lon,spd:len(v),hdg:brg(v)});if(sim.inst){live.inst={...sim.inst,t,src:"sim"};windUpdate(live.inst);curUpdate(live.inst)}
+  const step=()=>{const t=Date.now(),v=simVel(t);sim.p=ll(v,sim.p);pushFix({t,lat:sim.p.lat,lon:sim.p.lon,spd:len(v),hdg:brg(v)});depthUpdate(9+4*Math.sin(t/60000),t);if(sim.inst){live.inst={...sim.inst,t,src:"sim"};windUpdate(live.inst);curUpdate(live.inst)}
     sim.fleet.forEach(b=>{const vb=simVelFor(b,t);b.p=ll(vb,b.p);aisUpdate(b.mmsi,{name:b.name,lat:b.p.lat,lon:b.p.lon,cog:brg(vb),sog:len(vb),t})})};
   for(let i=0;i<25;i++){const t=Date.now()-(25-i)*1000,v=simVel(t);sim.p=ll(v,sim.p);pushFix({t,lat:sim.p.lat,lon:sim.p.lon,spd:len(v),hdg:brg(v)})}
   sim.timer=setInterval(step,1000)}
@@ -710,10 +711,11 @@ function aisUpdate(mmsi,u){const a=live.ais[mmsi]||(live.ais[mmsi]={mmsi,name:""
   if(a.lat!=null){const last=a.hist[a.hist.length-1];if(!last||a.t-last.t>=5000){a.hist.push({lat:a.lat,lon:a.lon,t:a.t});if(a.hist.length>240)a.hist.shift()}}}
 let skWs=null,skSelf=null,skState="izslēgts",skRetry=null;
 /* own instruments (Signal K SI units: m/s, rad; angleApparent + = wind from starboard) */
-const SK_SELF=["navigation.speedThroughWater","environment.wind.speedApparent","environment.wind.angleApparent","environment.wind.speedTrue","environment.wind.angleTrueWater","navigation.headingTrue","navigation.headingMagnetic","navigation.magneticVariation"],SKI={};
+const SK_SELF=["navigation.speedThroughWater","environment.wind.speedApparent","environment.wind.angleApparent","environment.wind.speedTrue","environment.wind.angleTrueWater","navigation.headingTrue","navigation.headingMagnetic","navigation.magneticVariation","environment.depth.belowTransducer"],SKI={};
 function skInst(ups){const t=Date.now();let fix=null;ups.forEach(up=>(up.values||[]).forEach(v=>{if(typeof v.value==="number"&&isFinite(v.value))SKI[v.path]={v:v.value,t};
     else if(v.path==="navigation.position"&&v.value&&isFinite(v.value.latitude)&&isFinite(v.value.longitude))fix={lat:v.value.latitude,lon:v.value.longitude}}));
   const g=p=>SKI[p]&&t-SKI[p].t<5000?SKI[p].v:null;
+  {const d=g("environment.depth.belowTransducer");if(d!=null)depthUpdate(d,t)}
   /* yacht GPS from Signal K when the phone has no GPS fix (http page, permission denied, no signal) */
   if(fix&&!S.sim&&!(live.src==="gps"&&pos()&&t-pos().t<3000)){const c=g("navigation.courseOverGroundTrue");live.src="sk";live.err=null;live.acc=null;
     pushFix({t,lat:fix.lat,lon:fix.lon,spd:g("navigation.speedOverGround"),hdg:c!=null?c/D2R:null})}const stw=g("navigation.speedThroughWater"),aws=g("environment.wind.speedApparent"),awa=g("environment.wind.angleApparent");
@@ -730,7 +732,10 @@ function windUpdate(I){if(I.tws==null)return;const t=I.t,W=live.wind,dt=W?(t-W.t
   const tws=I.tws*(S.twsK||1),u=I.hdg!=null&&I.twa!=null?vec(wrap360(I.hdg+I.twa),1):null;
   const mix=(o,n,k)=>o?{x:o.x+(n.x-o.x)*k,y:o.y+(n.y-o.y)*k}:n;
   live.wind={t,src:I.src,tws:W?W.tws+(tws-W.tws)*f(10):tws,uF:u?mix(W&&W.uF,u,f(15)):W&&W.uF,uL:u?mix(W&&W.uL,u,f(300)):W&&W.uL,since:W&&W.since||t}}
-live.cur=null;
+live.cur=null;live.depth=null;let depthAlarmT=0;
+function depthUpdate(d,t){live.depth={v:d,t};const lim=S.depthMin==null?3:S.depthMin;
+  if(lim>0&&d<lim&&t-depthAlarmT>10000){depthAlarmT=t;sound("2");if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}}}
+function depthNow(){const D=live.depth;return D&&Date.now()-D.t<5000?D.v:null}
 function curUpdate(I){if(I.bsp==null||I.hdg==null)return;const v=velocity(),t=I.t;if(!v||len(v)<.3)return;
   const lee=I.src!=="sim"&&I.twa!=null&&Math.abs(I.twa)<90?(S.leeway||0)*(I.twa>=0?-1:1):0,ctw=wrap360(I.hdg+lee);
   if(Math.abs(diff(brg(v),ctw))>35)return;/* turning: GPS course lags, skip */
@@ -971,7 +976,7 @@ function fillInstSettings(){const opts=Object.entries(METRICS).map(([k,m])=>'<op
 $("bInstSave").onclick=()=>{S.c1=$("sC1").value;S.c2=$("sC2").value;S.cbar=$("sCB").value;S.day=$("sDay").checked;
   const b=parseFloat(String($("sBow").value).replace(",","."));S.bow=isFinite(b)?Math.max(0,Math.min(15,b)):0;save();$("setMsg").textContent="Ekrāna iestatījumi saglabāti."};
 $("sCurAuto").onchange=e=>{S.curAuto=e.target.checked;save();renderMark()};
-function fillSettings(){fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
+function fillSettings(){fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sDepthMin").value=S.depthMin==null?3:S.depthMin;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
   $("sHorn").checked=S.horn;$("sBeep").checked=S.beep;$("sTwd").value=S.twd==null?"":Math.round(S.twd);$("sTwdSrc").value=S.twdSrc;$("sSim").checked=S.sim;
   llSet("cb",S.cb);llSet("pin",S.pin)}
 $("sType").onchange=e=>{S.seq.type=e.target.value;save();idleLabels()};
@@ -1000,6 +1005,7 @@ $("bCoords").onclick=()=>{const g=(a,b)=>{const la=num(a),lo=num(b);return la!=n
 /* opened from the boat's own server (ESP32 / Pi, plain http on a private address): its Signal K is on the same host, port 3000 */
 function boatServer(){const h=location.hostname;if(location.protocol!=="http:"||!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)||S.skUserOff)return;
   S.skUrl="ws://"+h+":3000/signalk/v1/stream?subscribe=none";S.skOn=true;save()}
+$("sDepthMin").onchange=e=>{const v=parseFloat(String(e.target.value).replace(",","."));S.depthMin=isFinite(v)?Math.max(0,v):3;save()};
 $("sSkOn").onchange=e=>{S.skUserOff=!e.target.checked;S.skOn=e.target.checked;S.skUrl=$("sSkUrl").value.trim();save();S.skOn?skConnect():skClose()};
 $("sSkUrl").onchange=e=>{S.skUrl=e.target.value.trim();save();if(S.skOn)skConnect()};
 $("sSim").onchange=e=>{S.sim=e.target.checked;if(S.sim&&!S.pin&&!S.cb){loadSample();fillSettings&&fillSettings()}save();applySource()};
@@ -1200,6 +1206,7 @@ const METRICS={
   timer:{l:"Taimeris",f:()=>({t:CLK.clock,c:CLK.urgent?"red":""})},
   line:{l:"Līdz līnijai, m",lf:()=>{const L=lineNow();return(L&&L.d>0?"PĀRI LĪNIJAI, m":"Līdz līnijai, m")+(S.mounted?"":" · telefons nav nostiprināts")},f:()=>{const L=lineNow();if(!L)return{t:S.cb&&S.pin?"–":"---"};const r=CLK.remain,a=Math.abs(L.d);return{t:String(a<100?a.toFixed(1):Math.round(a)).replace(".",","),c:L.d>0&&r!=null?"red":""}}},
   burn:{l:"Rezerve",f:()=>{const L=lineNow(),r=CLK.remain;if(!L||r==null||L.d>=0||L.vn<=.2)return{t:"–"};const b=r-(-L.d/L.vn*1000);return{t:mmss(b,true),c:b<0?"red":b<10000?"amb":"grn"}}},
+  depth:{l:"Dziļums, m",f:()=>{const d=depthNow(),lo=d!=null&&d<(S.depthMin==null?3:S.depthMin);return{t:d!=null?dec(d,1):"–",c:lo?"red":""}}},
   sog:{l:"SOG, kn",f:()=>{const v=velocity();return{t:v?dec(len(v)/KN,1):"–"}}},
   cog:{l:"COG",f:()=>{const v=velocity();return{t:v&&len(v)>.3?deg(brg(v)):"–"}}},
   vmc:{l:"VMC uz zīmi, kn",f:()=>({t:markCalc&&markCalc.vmc!=null?dec(markCalc.vmc,1):"–"})},
@@ -1300,15 +1307,14 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
   const cs=getComputedStyle($("inst")),C=n=>cs.getPropertyValue(n).trim();const FG=C("--i-fg"),MUT=C("--i-mut"),SEG=C("--i-seg"),RED=C("--i-red"),GRN=C("--i-grn"),AMB=C("--i-amb");
   const day=!!S.day,CARD=day?"#1b2329":"#f2f5f7",CARDT=day?"#fff":"#0a0f12",BLUE="#3d7bff";
   const v=velocity(),w=twd(),r=markCalc,I=live.inst&&Date.now()-live.inst.t<5000?live.inst:null,hI=I&&I.hdg!=null?I.hdg:null,cg=v&&len(v)>.3?brg(v):null;
-  const H=hI!=null?hI:cg!=null?cg:(r&&r.brg!=null?r.brg:0),PURP="#b07cff";
+  const H=hI!=null?hI:cg!=null?cg:(r&&r.brg!=null?r.brg:0),PURP="#b07cff",FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
   const cx=Wc/2,cy=Hc/2+6,Ro=Math.min(Wc,Hc)/2-6,Rr=Ro-14,Rc=Rr-6,Ri=Rc-24;
   const A=b=>(diff(b,H)-90)*D2R;/* screen angle for a bearing, heading-up */
   const P=(b,rr)=>[cx+Math.cos(A(b))*rr,cy+Math.sin(A(b))*rr];
   /* outer ring with port (red) / starboard (green) close-hauled zones */
   g.lineWidth=12;g.strokeStyle=SEG;g.beginPath();g.arc(cx,cy,Ro-6,0,7);g.stroke();
   const zone=(a0,a1,col)=>{g.strokeStyle=col;g.beginPath();g.arc(cx,cy,Ro-6,(a0-90)*D2R,(a1-90)*D2R);g.stroke()};
-  if(w){const ua=target(TWS()).ang,da=runTarget(TWS()).ang,rw=diff(w.v,H);/* screen angle of the wind relative to the bow */
-    g.globalAlpha=.9;zone(rw,rw+ua,RED);zone(rw-ua,rw,GRN);g.globalAlpha=.4;zone(rw+da,rw+180,RED);zone(rw+180,rw+360-da,GRN);g.globalAlpha=1}
+  {const ua=target(TWS()).ang||40;g.globalAlpha=.9;zone(-ua,0,RED);zone(0,ua,GRN);g.globalAlpha=1}
   /* compass card */
   g.lineWidth=22;g.strokeStyle=CARD;g.beginPath();g.arc(cx,cy,Rc-11,0,7);g.stroke();
   g.fillStyle=CARDT;g.font="700 13px "+getComputedStyle(document.documentElement).getPropertyValue("--f-num");g.textAlign="center";g.textBaseline="middle";
@@ -1329,13 +1335,13 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
     g.fillStyle="#fff";g.font="700 13px sans-serif";g.fillText("T",0,-1);g.restore()}
   if(I&&I.awa!=null&&hI!=null){const ab=wrap360(hI+I.awa),[x,y]=P(ab,Ro-6);g.save();g.translate(x,y);g.rotate(A(ab)+Math.PI/2);g.fillStyle=AMB;g.beginPath();g.moveTo(0,14);g.lineTo(-11,-9);g.lineTo(11,-9);g.closePath();g.fill();
     g.fillStyle="#000";g.font="700 12px sans-serif";g.fillText("A",0,-1);g.restore()}
-  if(hI!=null&&cg!=null){const [x,y]=P(cg,Rr-4);g.fillStyle=FG;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.strokeStyle=CARDT;g.lineWidth=1.5;g.stroke()}
+  if(cg!=null){g.save();g.translate(...P(cg,Rc-30));g.rotate(A(cg)+Math.PI/2);g.fillStyle=AMB;g.beginPath();g.moveTo(0,-8);g.lineTo(7,6);g.lineTo(-7,6);g.closePath();g.fill();g.restore()}
   /* heading box */
   g.fillStyle=CARD;const bw=74,bh=34;g.fillRect(cx-bw/2,cy-Rc-bh/2+2,bw,bh);g.strokeStyle=AMB;g.lineWidth=2;g.strokeRect(cx-bw/2,cy-Rc-bh/2+2,bw,bh);
   g.fillStyle=CARDT;g.font="700 26px "+getComputedStyle(document.documentElement).getPropertyValue("--f-num");g.fillText(hI!=null||cg!=null?String(Math.round(H)%360).padStart(3,"0"):"---",cx,cy-Rc+3);
 
   /* current: arrow + speed in the centre */
-  const FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num"),CN=curNow(),ck=len(CN.v)/KN;
+  const CN=curNow(),ck=len(CN.v)/KN;
   {const x0=22,y0=Hc-40;if(ck>0.05){g.save();g.translate(x0,y0);g.rotate(A(brg(CN.v))+Math.PI/2);g.fillStyle=PURP;g.beginPath();g.moveTo(0,-14);g.lineTo(8,8);g.lineTo(-8,8);g.closePath();g.fill();g.restore()}
     g.textAlign="left";g.fillStyle=PURP;g.font="700 22px "+FN;g.fillText(dec(ck,1)+" kn",x0+16,y0);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText("straume · "+CN.src,x0-14,y0+22);g.textAlign="center"}
   /* 9: apparent wind numbers, bottom-right corner */
@@ -1343,10 +1349,19 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
   /* labels: mark + layline / course */
   g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif";
   if(!(r&&r.aim)){const el=elapsed();if(el!=null)g.fillText("Distancē "+hms(el)+(TK.count?" · halzes "+TK.count:""),6,12)}
-  if(r&&r.aim)g.fillText("Uz "+r.aim.label+" · "+dist(r.D)+(r.lay!=null&&!r.direct?" · layline "+(r.lay>0?mmss(r.lay*1000):"tagad"):r.direct?" · kurss "+deg(r.hdg!=null?r.hdg:r.brg):""),6,12);
-  if(r&&r.aim&&r.brg!=null&&(hI!=null||cg!=null)&&Math.abs(diff(r.brg,H))>110){g.textAlign="center";g.fillStyle=RED;g.font="800 16px "+FN;g.fillText("ZĪME AIZMUGURĒ · "+deg(r.brg),cx,54);g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif"}
-  g.fillText(hI!=null?"Kurss: kompass"+(cg!=null?" · ● COG "+deg(cg):""):"Kurss: COG (GPS)",6,30);
+  if(r&&r.aim)g.fillText("Uz "+r.aim.label+" · "+dist(r.D)+(r.direct?" · kurss "+deg(r.hdg!=null?r.hdg:r.brg):""),6,12);
+  if(r&&r.aim&&!r.direct&&r.t1!=null){const tS=r.cur==="S"?r.t1:r.t2,tP=r.cur==="S"?r.t2:r.t1,f=x=>x==null||x<0?"–":x<1?"tagad":mmss(x*1000);
+    g.fillStyle=GRN;g.fillText("Layline Lb "+f(tS),6,48);g.fillStyle=RED;g.fillText("Kr "+f(tP),6+g.measureText("Layline Lb "+f(tS)+"  ").width,48);g.fillStyle=MUT}
+  const behind=r&&r.aim&&r.brg!=null&&(hI!=null||cg!=null)&&Math.abs(diff(r.brg,H))>110;
+  if(!behind&&w&&(hI!=null||cg!=null)&&has("orc")){const tw=diff(w.v,H),a=Math.abs(tw),sg=tw>=0?1:-1,ua=target(TWS()).ang,da=runTarget(TWS()).ang;let th=null;
+    if(r&&r.aim&&r.direct&&r.hdg!=null)th=hI!=null?r.hdg:r.brg;else if(a<ua+15)th=w.v-sg*ua;else if(a>da-15)th=w.v-sg*da;
+    if(th!=null){const d=Math.round(diff(th,H));g.textAlign="center";g.font="800 26px "+FN;
+      if(Math.abs(d)<3){g.fillStyle=GRN;g.fillText("✓ KURSĀ",cx,80)}else{g.fillStyle=AMB;g.fillText(d<0?"◀ "+Math.abs(d)+"°":Math.abs(d)+"° ▶",cx,80)}
+      g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif"}}
+  if(behind){g.textAlign="center";g.fillStyle=RED;g.font="800 16px "+FN;g.fillText("ZĪME AIZMUGURĒ · "+deg(r.brg),cx,80);g.textAlign="left";g.fillStyle=MUT;g.font="12px sans-serif"}
+  g.fillText(hI!=null?"Kurss: kompass"+(cg!=null?" · ▲ COG "+deg(cg):""):"Kurss: COG (GPS) ▲",6,30);
   g.textAlign="right";if(w)g.fillText("TWD "+deg(w.v)+" · "+dec(TWS(),0)+" kn",Wc-6,12);
+  {const dp=depthNow();if(dp!=null){const lo=dp<(S.depthMin==null?3:S.depthMin);g.fillStyle=lo?RED:FG;g.font=(lo?"800 ":"700 ")+"20px "+FN;g.fillText(dec(dp,1)+" m",Wc-6,38);g.fillStyle=MUT;g.font="11px sans-serif";g.fillText(lo?"SEKLS!":"dziļums",Wc-6,54);g.font="12px sans-serif"}}
   /* bottom numbers */
   if(w&&v&&len(v)>.3){const t=diff(w.v,H),a=Math.abs(t);$("sTwa").textContent=Math.round(a)+"° "+(t>=0?"Lb":"Kr");$("sTwa").style.color=t>=0?GRN:RED;
     const ua=target(TWS()).ang,da=runTarget(TWS()).ang,mode=a<ua+12?"up":a>da-12?"dn":"reach",tt=mode==="up"?ua:da;
@@ -1446,7 +1461,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-01.4";let updInfo=null;
+const APP_VER="2026-12-01.5";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
