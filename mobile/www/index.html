@@ -1330,64 +1330,62 @@ function startCalc(){const p=pos(),r=CLK.remain;if(!p||!S.cb||!S.pin)return null
   const ttb=ttl!=null&&r!=null&&r>0?r-ttl:null;return{C,Ln,u,n,d,a,H,ttl,ttb,est,ocs:d>0&&r!=null&&r>0,spd:I&&I.bsp!=null?I.bsp:v?len(v)/KN:null,spdL:I&&I.bsp!=null?"BSP":"SOG"}}
 function drawStart(){const cv=$("startCv"),dpr=window.devicePixelRatio||1,Wc=cv.clientWidth,Hc=cv.clientHeight;if(!Wc||!Hc)return;
   cv.width=Wc*dpr;cv.height=Hc*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wc,Hc);
-  const cs=getComputedStyle($("inst")),Cv=n=>cs.getPropertyValue(n).trim(),FG=Cv("--i-fg"),MUT=Cv("--i-mut"),SEG=Cv("--i-seg"),RED=Cv("--i-red"),GRN=Cv("--i-grn"),AMB=Cv("--i-amb"),ORG=Cv("--i-org"),FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
-  const day=!!S.day,PANEL=day?"#c9ced2":"#28323a",PINK=day?"#11181d":"#e9eef1",PMUT=day?"#4b565e":"#8a96a0",BLOCK=day?"#11181d":"#1a2329",BLT=day?"#fff":"#fff";
+  const cs=getComputedStyle($("inst")),Cv=n=>cs.getPropertyValue(n).trim(),RED=Cv("--i-red"),AMB=Cv("--i-amb"),ORG=Cv("--i-org"),GRN=Cv("--i-grn"),FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
+  /* Vakaros-like palette: dark frame, purple-grey timer block, light LCD panel with black ink */
+  const FRAME="#15171d",TBLK="#2b2c3b",LCD="#c6c7c9",INK="#141414",IMUT="#3c3e44",LT="#dadbdd",LMUT="#9a9ca3",LINE="#6d6f76",BLUE="#2a4dff";
   const now=Date.now(),R=startCalc(),blink=Math.floor(now/400)%2===0;
-  const txt=(t,x,y,col,px,wt,al,fam,bl)=>{g.fillStyle=col;g.font=(wt||"")+" "+Math.round(px)+"px "+(fam||FN||"sans-serif");g.textAlign=al||"left";g.textBaseline=bl||"middle";g.fillText(t,x,y)};
+  const txt=(t,x,y,col,px,wt,al,bl)=>{g.fillStyle=col;g.font=(wt||"")+" "+Math.round(px)+"px "+(FN||"sans-serif");g.textAlign=al||"left";g.textBaseline=bl||"middle";g.fillText(t,x,y)};
   const fit=(t,maxW,px,wt)=>{g.font=(wt||"")+" "+Math.round(px)+"px "+FN;const w=g.measureText(t).width;return w>maxW?px*maxW/w:px};
-  /* LED bar */
-  const ledH=Math.max(8,Math.min(14,Hc*.02)),gapL=6,lw=(Wc-gapL*6)/7;let cols=Array(7).fill(null);
+  g.fillStyle=FRAME;g.fillRect(0,0,Wc,Hc);
+  /* LED bar: 7 short segments, centred */
+  const ledH=Math.max(9,Math.min(14,Hc*.018)),lw=Math.min(44,Wc*.085),lg=lw*.18,lx0=(Wc-(7*lw+6*lg))/2;let cols=Array(7).fill(null);
   if(R&&R.ocs)cols=cols.map(()=>blink?RED:null);
-  else if(R&&R.ttb!=null){const b=R.ttb/1000;if(b<0)cols=cols.map(()=>ORG);else if(b<5)cols[0]=AMB;else{const k=Math.min(7,Math.ceil(b/5));for(let i=0;i<k;i++)cols[i]="#3d7bff"}}
-  else if(CLK.remain!=null&&CLK.remain>0&&CLK.remain<=70000){const k=Math.ceil(CLK.remain/10000);for(let i=0;i<Math.min(7,k);i++)cols[i]=MUT}
-  cols.forEach((c,i)=>{g.fillStyle=c||SEG;g.globalAlpha=c?1:.6;const x=i*(lw+gapL);g.beginPath();g.roundRect?g.roundRect(x,0,lw,ledH,ledH/2):g.rect(x,0,lw,ledH);g.fill()});g.globalAlpha=1;
+  else if(R&&R.ttb!=null){const b=R.ttb/1000;if(b<0)cols=cols.map(()=>ORG);else if(b<5)cols[0]=AMB;else{const k=Math.min(7,Math.ceil(b/5));for(let i=0;i<k;i++)cols[i]=BLUE}}
+  else if(CLK.remain!=null&&CLK.remain>0&&CLK.remain<=70000){const k=Math.ceil(CLK.remain/10000);for(let i=0;i<Math.min(7,k);i++)cols[i]=LMUT}
+  cols.forEach((c,i)=>{const x=lx0+i*(lw+lg);if(c){g.save();g.shadowColor=c;g.shadowBlur=10;g.fillStyle=c}else g.fillStyle="#3a3c44";g.beginPath();g.roundRect?g.roundRect(x,4,lw,ledH,ledH/2):g.rect(x,4,lw,ledH);g.fill();if(c)g.restore()});
+  /* info bar: clock centred, GPS mark right */
+  const fS=Math.max(11,Math.min(15,Wc*.036)),ib=4+ledH+fS*1.1,tod=new Date(now);
+  const hh=String(tod.getHours()).padStart(2,"0")+":"+String(tod.getMinutes()).padStart(2,"0")+":"+String(tod.getSeconds()).padStart(2,"0");
+  txt(hh,Wc/2,ib,LT,fS*1.05,"700","center");txt(CLK.label||"",8,ib,LMUT,fS*.85,"600","left");
+  const gp=pos(),gok=gp&&now-gp.t<5000,gx=Wc-14;g.strokeStyle=gok?LT:RED;g.lineWidth=1.6;g.beginPath();g.arc(gx,ib,fS*.42,0,7);g.stroke();g.beginPath();g.moveTo(gx-fS*.7,ib);g.lineTo(gx+fS*.7,ib);g.moveTo(gx,ib-fS*.7);g.lineTo(gx,ib+fS*.7);g.stroke();
+  const y0=ib+fS*.8;g.strokeStyle=LINE;g.lineWidth=1.5;g.beginPath();g.moveTo(0,y0);g.lineTo(Wc,y0);g.stroke();
   /* timer block */
-  const y0=ledH+6,tH=Math.max(70,Hc*.25),y1=y0+tH;g.fillStyle=R&&R.ocs?RED:BLOCK;g.fillRect(0,y0,Wc,tH);
-  const tod=new Date(now),hh=String(tod.getHours()).padStart(2,"0")+":"+String(tod.getMinutes()).padStart(2,"0")+":"+String(tod.getSeconds()).padStart(2,"0");
-  const fS=Math.max(11,Math.min(15,Wc*.035));txt(hh,8,y0+fS*.9,R&&R.ocs?"#fff":MUT,fS,"","left");
-  txt(R&&R.ocs?"PĀRI LĪNIJAI!":CLK.label||"",Wc-8,y0+fS*.9,R&&R.ocs?"#fff":MUT,fS,"700","right","sans-serif");
-  const clk=CLK.clock||"–:––",tp=fit(clk,Wc*.9,Math.min(tH*.78,Wc*.42),"700");txt(clk,Wc/2,y0+tH*.58,CLK.urgent&&!(R&&R.ocs)?RED:BLT,tp,"700","center");
-  /* bottom block sizes */
-  const bH=Math.max(110,Hc*.3),yb=Hc-bH,yg0=y1+4,yg1=yb-4,gh=yg1-yg0;
-  /* graph panel */
-  g.fillStyle=PANEL;g.fillRect(0,yg0,Wc,gh);
-  if(!S.cb||!S.pin){txt("Uzņem līnijas galus: PIN un RC",Wc/2,yg0+gh/2,PMUT,Math.max(13,Wc*.04),"600","center","sans-serif")}
-  else if(R){const pad=Math.max(28,Wc*.1),lineY=yg0+Math.max(30,gh*.2),below=yg1-lineY-12;
-    const dB=Math.max(30,-R.d+20),sc=Math.min((Wc-2*pad)/R.Ln,below/dB);const mid=R.Ln/2;
-    const X=a=>Wc/2+(a-mid)*sc,Y=d=>lineY-d*sc;
-    /* distance rings */
-    const steps=[10,20,25,40,50,100,200,250,500,1000];let st=steps.find(s=>s*sc>=gh*.18)||1000;
-    g.setLineDash([2,5]);g.strokeStyle=PMUT;g.lineWidth=1.5;g.textBaseline="bottom";
-    for(let k=1;Y(-k*st)<yg1-4;k++){const y=Y(-k*st);g.beginPath();g.moveTo(6,y);g.lineTo(Wc-6,y);g.stroke();txt(k*st+"m",6,y-3,PMUT,fS,"600","left",FN,"bottom")}
-    g.setLineDash([]);
-    /* line + ends */
-    const xp=X(0),xr=X(R.Ln),q=Math.max(10,Wc*.03);g.strokeStyle=PINK;g.lineWidth=3;g.beginPath();g.moveTo(xp,lineY);g.lineTo(xr,lineY);g.stroke();
-    g.fillStyle=PINK;g.fillRect(xp-q/2,lineY-q/2,q,q);g.fillRect(xr-q/2,lineY-q/2,q,q);g.fillRect(xr-1.5,lineY-q*1.9,3,q*1.4);g.fillRect(xr+1.5,lineY-q*1.9,q,q*.75);
-    txt("PIN",xp,lineY+q*.6+fS*.6,PMUT,fS*.9,"700","center","sans-serif");txt("RC",xr,lineY+q*.6+fS*.6,PMUT,fS*.9,"700","center","sans-serif");
-    /* favoured end and wind arrow */
-    const w=twd();if(w){const up=vec(w.v,1),adv=dot(R.C,up),wx=dot(up,R.u),wy=dot(up,R.n);
-      if(Math.abs(adv)>3){const fx=adv>0?xr:xp;txt("+"+Math.round(Math.abs(adv))+" m",fx,lineY-q*2.4,GRN,fS*1.1,"700","center")}
-      const ax=Wc-pad*.55,ay=yg0+gh*.5,al=Math.min(26,gh*.12);g.strokeStyle=PMUT;g.lineWidth=2.5;g.beginPath();g.moveTo(ax+wx*al,ay-wy*al);g.lineTo(ax-wx*al,ay+wy*al);g.stroke();
-      const hx=ax-wx*al,hy=ay+wy*al,ang=Math.atan2(-wy,-wx);g.fillStyle=PMUT;g.beginPath();g.moveTo(hx,hy);g.lineTo(hx-Math.cos(ang-2.6)*-8,hy+Math.sin(ang-2.6)*-8);g.lineTo(hx-Math.cos(ang+2.6)*-8,hy+Math.sin(ang+2.6)*-8);g.closePath();g.fill();
-      txt("TWD",ax,ay+al+fS*.8,PMUT,fS*.8,"600","center","sans-serif")}
-    /* boats: hull pointing along heading; screen up = n */
-    const hull=(x,y,hd,filled,col,sz)=>{const r=hd==null?0:diff(hd,brg(R.n))*D2R;g.save();g.translate(x,y);g.rotate(r);g.beginPath();g.moveTo(0,-sz);g.quadraticCurveTo(sz*.55,-sz*.2,sz*.38,sz*.75);g.lineTo(-sz*.38,sz*.75);g.quadraticCurveTo(-sz*.55,-sz*.2,0,-sz);g.closePath();g.lineWidth=2.5;g.strokeStyle=col;if(filled){g.fillStyle=col;g.fill()}else g.stroke();g.restore()};
-    const sz=Math.max(12,Math.min(22,Wc*.05)),clampY=y=>Math.max(yg0+sz,Math.min(yg1-sz,y)),clampX=x=>Math.max(sz,Math.min(Wc-sz,x));
-    Object.values(live.ais).forEach(A=>{if(A.lat==null||now-(A.t||0)>60000)return;const P=xy({lat:A.lat,lon:A.lon},S.pin),ad=dot(P,R.u),dd=dot(P,R.n);const x=X(ad),y=Y(dd);if(x<0||x>Wc||y<yg0||y>yg1)return;hull(x,y,A.cog,false,PMUT,sz*.85)});
-    const bx=X(R.a),by=Y(R.d),off=bx!==clampX(bx)||by!==clampY(by);hull(clampX(bx),clampY(by),R.H,true,R.ocs?RED:PINK,sz);
-    if(off)txt(Math.round(Math.abs(R.d))+" m",clampX(bx),clampY(by)-sz-fS*.6,PINK,fS,"700","center")}
-  else txt("Gaida GPS…",Wc/2,yg0+gh/2,PMUT,Math.max(13,Wc*.04),"600","center","sans-serif");
-  /* bottom: speed | heading, then DTL | TTB */
-  const r1=bH*.36,cutW=Wc*.16;g.fillStyle=BLOCK;g.beginPath();g.moveTo(0,yb);g.lineTo(Wc/2-cutW,yb);g.lineTo(Wc/2-cutW*.55,yb+r1);g.lineTo(Wc/2+cutW*.55,yb+r1);g.lineTo(Wc/2+cutW,yb);g.lineTo(Wc,yb);g.lineTo(Wc,Hc);g.lineTo(0,Hc);g.closePath();g.fill();
-  const v1=R&&R.spd!=null?dec(R.spd,1):"–",v2=R&&R.H!=null?Math.round(wrap360(R.H))+"°":"–",p1=Math.min(r1*.9,Wc*.12);
-  txt(v1,8,yb+r1*.55,BLT,fit(v1,Wc/2-cutW-50,p1,"700"),"700","left");txt(R?R.spdL:"SOG",Wc/2-cutW-6,yb+r1*.78,MUT,fS*.9,"700","right","sans-serif");
-  txt(v2,Wc-8,yb+r1*.55,BLT,fit(v2,Wc/2-cutW-50,p1,"700"),"700","right");txt("HDG",Wc/2+cutW+6,yb+r1*.78,MUT,fS*.9,"700","left","sans-serif");
-  g.strokeStyle=SEG;g.lineWidth=1.5;g.beginPath();g.moveTo(Wc/2,yb+r1+8);g.lineTo(Wc/2,Hc-6);g.stroke();
-  let dt="–",dc=BLT;if(R){const ad=Math.abs(R.d);dt=(R.d>0?"+":"")+(ad<100?dec(ad,0):String(Math.round(ad)));if(R.ocs)dc=RED}
-  let tt="–",tc=BLT;if(R&&R.ttb!=null){tt=mmss(R.ttb,true);tc=R.ttb<0?ORG:R.ttb<5000?AMB:BLT}else if(R&&R.ttl!=null){tt=mmss(R.ttl)}
-  const r2=bH-r1,p2=Math.min(r2*.82,Wc*.2);
-  txt(dt,8,yb+r1+r2*.5,dc,fit(dt,Wc/2-40,p2,"700"),"700","left");txt(R&&R.ocs?"PĀRI, m":"DTL, m",Wc/2-6,Hc-fS*.7,MUT,fS*.9,"700","right","sans-serif");
-  txt(tt,Wc-8,yb+r1+r2*.5,tc,fit(tt,Wc/2-40,p2,"700"),"700","right");txt(R&&R.ttb!=null?(R.est?"TTB ≈":"TTB"):(R&&R.ttl!=null?"TTL":"TTB"),Wc/2+6,Hc-fS*.7,MUT,fS*.9,"700","left","sans-serif")}
+  const tH=Math.max(80,Hc*.25),y1=y0+tH;g.fillStyle=R&&R.ocs?RED:TBLK;g.fillRect(0,y0,Wc,tH);
+  const clk=CLK.clock||"–:––",tp=fit(clk,Wc*.86,Math.min(tH*.92,Wc*.45),"700");txt(clk,Wc/2,y0+tH*.53,R&&R.ocs?"#fff":CLK.urgent?"#ff6b78":LT,tp,"700","center");
+  if(R&&R.ocs)txt("PĀRI LĪNIJAI!",Wc/2,y1-fS*.8,"#fff",fS,"800","center");
+  /* bottom block geometry; the LCD panel shows through the notch */
+  const bH=Math.max(120,Hc*.31),yb=Hc-bH,r1=bH*.4,cutW=Wc*.2;
+  g.fillStyle=LCD;g.fillRect(0,y1,Wc,yb+r1-y1);
+  const yg0=y1,yg1=yb,gh=yg1-yg0;
+  if(!S.cb||!S.pin)txt("Uzņem līnijas galus: PIN un RC",Wc/2,yg0+gh/2,IMUT,Math.max(13,Wc*.042),"700","center");
+  else if(R){const pad=Math.max(36,Wc*.14),lineY=yg0+Math.max(34,gh*.24),below=yg1-lineY-14;
+    const dB=Math.max(30,-R.d+25),sc=Math.min((Wc-2*pad)/R.Ln,below/dB),mid=R.Ln/2,X=a=>Wc/2+(a-mid)*sc,Y=d=>lineY-d*sc;
+    /* dotted distance lines with labels above */
+    const steps=[10,20,25,40,50,100,200,250,500,1000],st=steps.find(s=>s*sc>=gh*.2)||1000;
+    g.fillStyle=INK;for(let k=1;Y(-k*st)<yg1-3;k++){const y=Y(-k*st);for(let x=8;x<Wc-8;x+=7)g.fillRect(x,y-1,2,2);txt(k*st+"m",8,y-fS*.75,INK,fS*1.05,"700","left")}
+    /* line, pin square, RC square with flag */
+    const xp=X(0),xr=X(R.Ln),q=Math.max(12,Wc*.04);g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.moveTo(xp,lineY);g.lineTo(xr,lineY);g.stroke();
+    g.fillStyle=INK;g.fillRect(xp-q/2,lineY-q/2,q,q);g.fillRect(xr-q/2,lineY-q/2,q,q);g.fillRect(xr-q*.15,lineY-q*1.9,q*.3,q*1.5);g.fillRect(xr-q*.15,lineY-q*1.9,q*.95,q*.65);
+    const w=twd();if(w){const adv=dot(R.C,vec(w.v,1));if(Math.abs(adv)>3)txt("▲ "+Math.round(Math.abs(adv))+" m",adv>0?xr:xp,lineY+q*.6+fS*.8,IMUT,fS,"700","center")}
+    const hull=(x,y,hd,filled,sz)=>{const r=hd==null?0:diff(hd,brg(R.n))*D2R;g.save();g.translate(x,y);g.rotate(r);g.beginPath();g.moveTo(0,-sz);g.quadraticCurveTo(sz*.6,-sz*.15,sz*.4,sz*.8);g.quadraticCurveTo(0,sz*1.05,-sz*.4,sz*.8);g.quadraticCurveTo(-sz*.6,-sz*.15,0,-sz);g.closePath();g.lineJoin="round";g.lineWidth=3;g.strokeStyle=INK;g.fillStyle=INK;filled?g.fill():g.stroke();g.restore()};
+    const sz=Math.max(14,Math.min(26,Wc*.055)),cY=y=>Math.max(yg0+sz,Math.min(yg1-sz,y)),cX=x=>Math.max(sz,Math.min(Wc-sz,x));
+    Object.values(live.ais).forEach(A=>{if(A.lat==null||now-(A.t||0)>60000)return;const P=xy({lat:A.lat,lon:A.lon},S.pin),x=X(dot(P,R.u)),y=Y(dot(P,R.n));if(x<0||x>Wc||y<yg0||y>yg1)return;hull(x,y,A.cog,false,sz*.8)});
+    const bx=X(R.a),by=Y(R.d),off=bx!==cX(bx)||by!==cY(by);if(R.ocs){g.fillStyle=RED;g.globalAlpha=.35;g.beginPath();g.arc(cX(bx),cY(by),sz*1.5,0,7);g.fill();g.globalAlpha=1}
+    hull(cX(bx),cY(by),R.H,true,sz);if(off)txt(Math.round(Math.abs(R.d))+" m ▼",cX(bx),cY(by)-sz-fS*.7,INK,fS,"700","center")}
+  else txt("Gaida GPS…",Wc/2,yg0+gh/2,IMUT,Math.max(13,Wc*.042),"700","center");
+  /* bottom block with trapezoid notch */
+  g.fillStyle=FRAME;g.beginPath();g.moveTo(0,yb);g.lineTo(Wc/2-cutW,yb);g.lineTo(Wc/2-cutW*.45,yb+r1);g.lineTo(Wc/2+cutW*.45,yb+r1);g.lineTo(Wc/2+cutW,yb);g.lineTo(Wc,yb);g.lineTo(Wc,Hc);g.lineTo(0,Hc);g.closePath();g.fill();
+  const v1=R&&R.spd!=null?dec(R.spd,1):"–",v2=R&&R.H!=null?Math.round(wrap360(R.H))+"°":"–",p1=Math.min(r1*.95,Wc*.14),lbl=fS*1.15;
+  const lw1=Wc/2-cutW*.72;/* width of each upper half up to the notch slope at mid height */
+  txt(v1,6,yb+r1*.5,LT,fit(v1,lw1-lbl*2.6,p1,"700"),"700","left");txt(R&&R.spdL==="BSP"?"BSP":"KN",lw1-4,yb+r1*.8,LT,lbl,"700","right");
+  txt(v2,Wc-6,yb+r1*.5,LT,fit(v2,lw1-lbl*2.6,p1,"700"),"700","right");txt("HDG",Wc-lw1+4,yb+r1*.8,LT,lbl,"700","left");
+  g.strokeStyle=LT;g.lineWidth=2;g.beginPath();g.moveTo(4,yb+r1+3);g.lineTo(Wc/2-cutW*.45-2,yb+r1+3);g.moveTo(Wc/2+cutW*.45+2,yb+r1+3);g.lineTo(Wc-4,yb+r1+3);g.stroke();
+  g.lineWidth=2;g.beginPath();g.moveTo(Wc/2,yb+r1+12);g.lineTo(Wc/2,Hc-4);g.stroke();
+  let dt="–",dc=LT;if(R){const ad=Math.abs(R.d);dt=(R.d>0?"+":"")+(ad<100?dec(ad,0):String(Math.round(ad)));if(R.ocs)dc=RED}
+  let tt="–",tc=LT,tl="TTB";if(R&&R.ttb!=null){tt=mmss(R.ttb,true).replace(/^\+/,"");tc=R.ttb<0?ORG:R.ttb<5000?AMB:LT;if(R.est)tl="TTB≈"}else if(R&&R.ttl!=null){tt=mmss(R.ttl);tl="TTL"}
+  const r2=bH-r1-6,p2=Math.min(r2*.95,Wc*.24),yv=yb+r1+6+r2*.52;
+  txt(dt,6,yv,dc,fit(dt,Wc/2-lbl*3.2,p2,"700"),"700","left");txt(R&&R.ocs?"PĀRI":"DTL",Wc/2-6,Hc-lbl*.7,LT,lbl,"700","right");
+  txt(tt,Wc-6,yv,tc,fit(tt,Wc/2-lbl*3.2,p2,"700"),"700","right");txt(tl,Wc/2+6,Hc-lbl*.7,LT,lbl,"700","left")}
 
 /* ---------- SailSteer-style compass ---------- */
 const twdHist=[];
@@ -1639,7 +1637,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.2";let updInfo=null;
+const APP_VER="2026-12-03.3";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
