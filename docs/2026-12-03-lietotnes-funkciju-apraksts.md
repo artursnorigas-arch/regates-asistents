@@ -45,9 +45,10 @@ ESP32 vārteja (N2K → Signal K, Wi-Fi 10.10.10.1) ──► telefons (lietotne
 | **AIS** | Konkurentu sekošana un starpība (arī ORC labotajā laikā) |
 
 **Darba cikls:**
-1. **Pirms sezonas / ziemā:** polāra no sertifikāta, kalibrācija, ierigošanas tabula, buru tabula, konkurentu sertifikāti.
-2. **Sacensībās:** starts → distance (laylines, vēja maiņas, sniegums, trims, buras) → finišs. Viss tiek ierakstīts ik sekundi.
-3. **Pēc brauciena:** atskaite, zaudējumu bilance, ORC rezultāts, savas polāras, kalibrācijas pārbaude, mērķi, sasvērums, buru izvēle. Ieteikumus var pieņemt ar pogu, un tie atgriežas 1. solī.
+1. **Pirms sezonas / ziemā:** polāra no sertifikāta, kalibrācija, ierigošanas tabula, buru tabula, jaunākais ORC sertifikātu fails.
+2. **Pirms sacensībām:** kartīte "Sacensības" — braucieni ar vērtēšanas metodi un distanci (no sacensību instrukcijas), sava un konkurentu sertifikāti (iesaldēti). Ja kaut kā trūkst, startā parādās atgādinājums.
+3. **Sacensībās:** starts → distance (laylines, vēja maiņas, sniegums, trims, buras, AIS konkurenti ar ORC rezervi) → finišs. Viss tiek ierakstīts ik sekundi.
+4. **Pēc brauciena:** atskaite, zaudējumu bilance, implied wind, layline precizitāte, ORC rezultāts un salīdzinājums ar oficiālo protokolu, savas polāras, kalibrācijas pārbaude, mērķi, sasvērums, buru izvēle. Ieteikumus (halzes zudums, dreifs, mērķa sasvērums, buru tabula, ORC metode) var pieņemt ar pogu, un tie atgriežas 1.–2. solī.
 
 ---
 
@@ -59,7 +60,7 @@ ESP32 vārteja (N2K → Signal K, Wi-Fi 10.10.10.1) ──► telefons (lietotne
 | **Ekrāns** | Instrumentu panelis ar 7 skatiem (2.2) |
 | **Distance** | Posma aprēķins, distances karte, zīmju redaktors, distances veidnes, starta līnija |
 | **AIS** | Līdz 3 izvēlētiem konkurentiem: starpība laikā un ceļā, ORC labotā starpība, tendence; sertifikātu piesaiste; redzamo AIS mērķu saraksts |
-| **Braucieni** | ORC labotā laika kalkulators, ieraksts, saglabātie braucieni ar karti, atskaiti un zaudējumu bilanci, eksports, trima žurnāls, analīzes (savas polāras, kalibrācija, mērķi, sasvērums, buras) |
+| **Braucieni** | Sacensības (braucieni, metodes, iesaldēti sertifikāti), ORC labotā laika kalkulators un protokola salīdzinājums, ieraksts, saglabātie braucieni ar karti, atskaiti, zaudējumu bilanci, implied wind un layline precizitāti, eksports, trima žurnāls, analīzes (savas polāras, kalibrācija, mērķi, sasvērums, buras) |
 | **Iestatījumi** | Funkcijas, starta procedūra, vējš, ORC polāras, starta līnijas koordinātas, telefona nostiprināšana, ierigošanas tabula, buras, ekrāns, signālu žurnāls, Signal K, instrumentu kalibrācija, simulācija |
 
 ### 2.2 Instrumentu skati (Ekrāns)
@@ -113,7 +114,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi: Starts → Stūre �
 - **Darbību logs** (pieskāriens panelim, aizveras pēc 10 s): ↺ Jauns starts; ■ STOP un saglabāt (abi ar apstiprinājumu); zīmju uzņemšana šeit — 📍 mērķa zīme, ＋ jauna zīme, 🏁 finiša līnijas gali; pilnekrāns; dienas/nakts režīms.
 - **Pilnekrāna sacensību režīms**, dienas režīms (melns uz balta), ekrāns nenodziest (Wake Lock).
 - **Skaņas un vibrācija:** starta signāli; pīkstieni 60 s, 30 s un 10…1 s pirms starta; halze; zīmes apņemšana; finišs; sekla ūdens trauksme.
-- **Brīdinājumi:** GPS nav, sekls ūdens.
+- **Brīdinājumi:** GPS nav, sekls ūdens; brūna josla startā, ja sacensībām trūkst metodes vai sertifikātu; zilā josla "Jauna versija" (tikai, kad ieraksts nenotiek).
 - **Simulācija:** GPS, vējš ar svārstībām, laiva, starta līnija, 4 AIS konkurenti — testēšanai mājās.
 
 ### 2.4 Starta procedūra
@@ -206,6 +207,8 @@ Piezīmes:
 - Vējš ir no B&G, bet patieso vēju lietotne rēķina pati no kalibrētiem neapstrādātajiem datiem. Signal K `speedTrue`, `angleTrueWater` tiek abonēti, bet aprēķinā nav izmantoti.
 - Caur `http://10.10.10.1` iPhone neatļauj telefona GPS, tāpēc pozīcija nāk no B&G GPS.
 
+**Brauciena ieraksts** (IndexedDB, eksports JSON): sākums, beigas, distances zīmju secība, sacensības un brauciens ar metodi, layline iestatījumi (avots, dreifs, ievadītā straume), punkti un notikumi. Notikumam "zīme" glabājas apņemtās zīmes koordinātas (vārtiem — tuvākais gals).
+
 **Ieraksta punkts (ik 1 s, CSV kolonnas):** laiks UTC, lat, lon, SOG, COG, novirze no halzes, lift, TWD, halze, sasvērums, garensvēre, kompass, telefons nostiprināts, BSP, AWS, AWA, TWS, TWA, kurss, sniegums %, polāras BSP, avots, BSP/AWS/AWA neapstrādāti, bura.
 
 ### 3.2 Plānotie vai iespējamie
@@ -214,6 +217,8 @@ Piezīmes:
 | Sasvērums, garensvēre, viļņu kustība | BNO085 IMU pie ESP32 | Ja B&G kompass nesūta PGN 127257 |
 | Stūres leņķis | Autopilots, PGN 127245 | Laivas balanss (augšvējā mērķis 3–5°) |
 | Patiesais vējš no B&G | PGN 130306 (true) | Salīdzinājums ar lietotnes aprēķinu |
+| Mērītā straume ierakstā | Lietotnes aprēķins (jau ir tiešraidē) | Layline precizitātes prognozē tagad straumes nav |
+| Ieraksts pašā platē | ESP32-S3-N8R8 (8 MB PSRAM, pienāks 2027-01) | Brauciens saglabājas arī bez telefona; AIS un vēja vēsture pieslēdzoties |
 
 ---
 
@@ -397,6 +402,8 @@ Pēc brauciena: zaudējumu bilances rinda **"Starts"** = attālums aiz līnijas 
 | Labotā starpība + bet tendence ▼ | Konkurents tuvojas: sedz viņa pusi, ja viņš ir otrā pusē, apsver halzi uz viņu |
 | Labotā starpība − | Jāiegūst: meklē citu vēju vai pusi (riskantāka stratēģija) |
 | Uz ūdens priekšā, labotajā aizmugurē | Lielākai (ātrākai) jahtai priekšā nepietiek: vajag tik, cik prasa koeficientu starpība |
+| Vērtēšanas metode | **ToT:** rezerve sekundēs aug ar brauciena ilgumu — lēnā vējā katrs aizkavējums maksā proporcionāli ToT; **ToD:** starpība fiksēta s/NM, nav atkarīga no vēja; **PCS:** koeficients izriet no brauciena "scoring wind" (pēc uzvarētāja laika), tāpēc rezerve mainās līdzi vējam — lietotne to pārrēķina skaitliski. Metodi ņem no sacensību instrukcijas kartītē "Sacensības" |
+| Konkurenta sertifikāts | Ja ⚠ "izdots pēc sacensību sākuma" vai "sarakstā cits", labotā starpība var būt nepareiza par minūtēm (Gulf of Riga 2026: Blue Jade +282 s, World of Love −614 s) — pirms starta pārbaudi |
 
 ### 5.6 Buras maiņa
 | Rādītājs | Lēmums |
@@ -410,7 +417,26 @@ Pēc braucieniem **"Buru izvēle no datiem"** parāda, kurā šūnā katra bura 
 - Zaudējumu bilances manevru tabula katrai halzei un pagriezienam dod **izmērīto zudumu** (s un m) un vidējo.
 - Poga "Lietot N s kā halzes zudumu" ieliek to visos 5.1–5.2 aprēķinos (layline laiks, TTL). Mazāks zudums = vairāk halžu atmaksājas.
 
-### 5.8 Trims un leņķis (nav manevrs, bet lēmums)
+### 5.8 Halze uz layline: par agru vai par vēlu
+Lietotnes layline balstās uz ORC mērķa TWA + dreifa iestatījumu + straumi. Pēc brauciena "Layline precizitāte" parāda, cik tas atbilda realitātei.
+
+| Rezultāts | Nozīme | Lēmums nākamreiz |
+|---|---|---|
+| "Faktiski" + (pārsniegts) | Halzēji par vēlu, lieks ceļš | Halzē agrāk; ja lietotnes kļūda arī +, lietotne ir piesardzīga — vari uzticēties tās layline |
+| "Faktiski" − un +H | Halzēji par agru, vajadzēja papildu halzes | Atstāj rezervi: halzē dažus garumus pēc layline, īpaši tālu no zīmes (1° kļūda pie 500 m ≈ 9 m) |
+| "Lietotne" − (solīja asāku kursu) | Laiva brauc platāk nekā polārs + dreifs | Spied "Lietot dreifu N°" vai pārbaudi stūrēšanu (kolonna "Stūrēšana") |
+| Dreifs atšķiras starp halzēm | Šķērsstraume | Straumi ievadi vai ļauj to mērīt (B&G BSP + HDG) |
+
+**Ar manevru vai bez, tuvu zīmei:** ja layline ir neskaidrs (vējš svārstās, straume), drošāk pārsniegt par dažiem metriem, nekā pietrūkt: divas papildu halzes maksā 2 × halzes zudums, bet neliels pārsniegums — sekundes.
+
+### 5.9 Implied wind — kur meklēt ātrumu
+| Rezultāts | Nozīme | Lēmums |
+|---|---|---|
+| Iztrūkums līdzīgs visos kursos | Vēja mērītājs rāda par daudz vai polārs optimistisks | Neliec spiedienu uz komandu; salīdzini TWS ar meteostaciju, pārbaudi masta augstumu un TWS koeficientu |
+| Viens kurss vājāks (piem. augšvējš −1,5 kn) | Sniegums vai TWA kalibrācija šajā kursā | Trima darbs šim kursam; pārbaudi "Kalibrācijas pārbaudi" (upwash) |
+| Iztrūkums aug ar vēju | Laiva vai komanda neiztur stiprāku vēju | Ierigošanas tabula stiprām joslām, sasvēruma mērķis |
+
+### 5.10 Trims un leņķis (nav manevrs, bet lēmums)
 - **Sasvērums "par daudz"** → atlaid trimu vai pievelc bakštāgu, sēdi uz borta; **"par maz"** → vairāk jaudas.
 - Pēc katras izmaiņas skaties **BSP bultu**: ↑ = izmaiņa palīdz.
 - **Stūrēšanas norāde** un josla "TWA pret mērķi": aizvējā "DZIĻĀK" / "AUGSTĀK" līdz mērķa leņķim.
@@ -423,5 +449,9 @@ Pēc braucieniem **"Buru izvēle no datiem"** parāda, kurā šūnā katra bura 
 - **ORC labotā starpība tiešraidē** ir novērtējums (konkurenta atlikušo laiku rēķina ar tavu polāru un koeficientu attiecību). Alternatīvā ORC metode (vietas tikai pēc scoring wind, 402.10) nav ieviesta.
 - **Buru tabulas noklusējums** ir pieņēmums: ORC nepublicē polāru katrai burai.
 - **Halzes zudums** ir viens skaitlis halzēm un pagriezieniem.
-- **Pārbaudīts tikai ar simulāciju un sintētiskiem datiem:** kalibrācija, savas polāras, zaudējumu bilance, mērķi, sasvērums, buru izvēle. ORC aprēķins pārbaudīts ar rokas aprēķinu, bet ne pret publicētiem regates rezultātiem.
+- **Pārbaudīts tikai ar simulāciju un sintētiskiem datiem:** kalibrācija, savas polāras, zaudējumu bilance, mērķi, sasvērums, buru izvēle, implied wind, layline precizitāte, prasītais laiks pret konkurentu.
+- **Pārbaudīts pret publicētiem rezultātiem:** ORC ToT All Purpose — Gulf of Riga Regatta 2026, ORC Cruisers I, braucieni 29.06 Rīga–Rīga un 01.07 Kihnu–Pērnava (Manage2Sail): novirze 0,4 s, vietas sakrīt. ToD, Triple Number un PCS pret oficiāliem protokoliem vēl nav pārbaudīti (tikai sintētiski).
+- **Sertifikāti sezonā mainās.** Bez sacensību kartītes lietotne lieto pašreizējos sertifikātus; pagātnes regatēm tie var neatbilst (iebūvētajā sarakstā Blue Jade un World of Love jau ir jaunāki nekā Gulf of Riga 2026).
+- **Protokolu ielīmē ar roku** (lietotne rezultātus no interneta neielādē). Manage2Sail jāizvēlas konkrēts brauciens, nevis kopvērtējums.
+- **Layline prognozē pēc brauciena nav straumes** (mērītā straume netiek ierakstīta); zīmes vieta ierakstā ir tikai no versijas `.14`.
 - **Analīzēm vajag B&G datus** (TWS, TWA, BSP); bez tiem darbojas tikai GPS daļa (starts, manevru zudums, karte).
