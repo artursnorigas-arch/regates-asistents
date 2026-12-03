@@ -1,6 +1,6 @@
 # Regates asistents — funkciju, datu un aprēķinu apraksts
 
-Versija `2026-12-03.13` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
+Versija `2026-12-03.14` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
 
 Saturs:
 1. Kas tas ir un kā darbojas
@@ -153,6 +153,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi: Starts → Stūre �
   - pa posmiem ar galveno zuduma iemeslu;
   - katrs manevrs pēc GPS: pagrieziena leņķis, zudums s un m, SOG pirms un minimālais; vidējais → poga "Lietot N s kā halzes zudumu".
 - **Implied wind:** pie kāda vēja ORC polārs dotu braukto ātrumu — mērītais un implied TWS un starpība augšvējā, sānvējā, aizvējā un kopā; grafiks pa minūtēm; norāde, vai iztrūkums ir visos kursos (vēja mērītājs vai polārs) vai vienā (sniegums vai kalibrācija).
+- **Layline precizitāte:** katrai augšvēja zīmei — attālums no pēdējās garās halzes, cik metru pārsniegts (+) vai pietrūka (−), papildu halzes un cik no tā dotu lietotnes layline kļūda; kreisējumā pa halzēm — lietotnes prognozētā kursa kļūda, stūrēšana pret ORC mērķa TWA un dreifs (COG pret HDG); poga "Lietot dreifu N°".
 - **Eksports:** CSV, JSON, GPX (lietotnē arī kopīgošana).
 - **Trima žurnāls:** pieraksti ar iestatījumiem, piezīmi un 60 s vidējiem; pa vēja joslām, ★ labākais sniegums; "→ Tabulā" pārnes uz ierigošanas tabulu.
 - **Analīzes no visiem braucieniem** (vajag B&G datus):
@@ -322,6 +323,7 @@ Visām analīzēm lieto **vienmērīgus punktus**: B&G dati, kalibrācija pārr�
 | **Mērķa sasvērums** | Augšvējš, katrai ierigošanas joslai VMG % pret polāru pie punkta TWS; parabolas VMG%(sasvērums) virsotne (plašums ≥ 4°) vai labākā 2° josla |
 | **Buru izvēle** | Katrā buru tabulas šūnā katrai burai mediāna (sniegums vai VMG %), ≥ 20 punkti; ieteikums, ja starpība ≥ 2 % |
 | **Implied wind** | Katram punktam TWS, pie kura polāra ātrums pie braukta |TWA| = BSP (meklē ar 0,1 kn soli polāras TWS robežās); mediānas pa kursiem (↑ |TWA| ≤ mērķis + 12°, ↓ ≥ pagrieziena leņķis − 25°, → pārējie, ≥ 20 punkti) un minūtes grafiks. Vienāda starpība visos kursos → vēja mērītājs vai optimistisks polārs; atšķirīga → sniegums vai TWA kalibrācija |
+| **Layline precizitāte** | (a) Vienmērīgi augšvēja punkti, SOG > 2: kļūda = |COG − TWD| − (ORC TWA + dreifa iestatījums); stūrēšana = |HDG − TWD| − ORC TWA; dreifs = |COG − TWD| − |HDG − TWD|; mediānas pa halzēm (≥ 30); ieteiktais dreifs = abu halžu vidējais (šķērsstraume izlīdzinās). (b) Katram notikumam "zīme": layline halze = pēdējā, pēc kuras halss ≥ 90 s (vēlākās = papildu halzes); halsa COG — vektoru vidējais pirmajās 2/3 no +15 s, ne tuvāk par 60 m zīmei; nobīde = zīmes attālums no šīs līnijas (+ aizvējā = pārsniegts, − pietrūka); lietotnes kļūda = nobīde(faktiskais COG) − nobīde(TWD ± (ORC TWA + dreifs)). Zīmes vieta no notikuma (no `.14`), vecākiem — trases pagrieziena punkts ±90 s |
 
 ### 4.11 Zaudējumu bilance
 - **Posma ass:** kreisējumā vidējais TWD, pa vējam TWD + 180°, sānvējā posma virziens; bez zīmju notikumiem — pēc katras sekundes TWA.

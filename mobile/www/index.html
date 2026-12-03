@@ -72,7 +72,7 @@ input,select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);bo
 .tabs button[aria-selected="true"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
 .twsrow{align-items:center;gap:10px}.twsrow .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}.twsv{font-family:var(--f-num);font-weight:700;font-size:30px;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}.twsrow .ro{margin-left:auto;text-align:right}
 textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;box-sizing:border-box}
-.tblwrap{overflow-x:auto}.sailr{display:grid;grid-template-columns:14px 3.2em minmax(0,1fr) 4.6em auto;gap:6px;align-items:center;margin:4px 0}.sailr input{width:100%;min-width:0;margin:0}.pol.sailt{font-size:14px}.pol.sailt th,.pol.sailt td{padding:4px 3px}.sailt td.sc{text-align:center;cursor:pointer;font-weight:700}.sailt td small{font-weight:400}.lbr{display:grid;grid-template-columns:minmax(0,1fr) 30% 58px;gap:8px;align-items:center;padding:3px 0;font-size:15px}.lbr b{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}.lbb{height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.lbb i{display:block;height:100%}.lbr.ext{color:var(--muted)}#lossBud h4{margin:12px 0 4px;font-size:15px}.pol{border-collapse:collapse;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:15px;min-width:100%}.pol th,.pol td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.pol th:first-child,.pol td:first-child{text-align:left;color:var(--muted);font-weight:600}
+.tblwrap{overflow-x:auto}.sailr{display:grid;grid-template-columns:14px 3.2em minmax(0,1fr) 4.6em auto;gap:6px;align-items:center;margin:4px 0}.sailr input{width:100%;min-width:0;margin:0}.pol.sailt{font-size:14px}.pol.sailt th,.pol.sailt td{padding:4px 3px}.sailt td.sc{text-align:center;cursor:pointer;font-weight:700}.sailt td small{font-weight:400}.lbr{display:grid;grid-template-columns:minmax(0,1fr) 30% 58px;gap:8px;align-items:center;padding:3px 0;font-size:15px}.lbr b{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}.lbb{height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.lbb i{display:block;height:100%}.lbr.ext{color:var(--muted)}#lossBud h4,#layAcc h4{margin:12px 0 4px;font-size:15px}.pol{border-collapse:collapse;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:15px;min-width:100%}.pol th,.pol td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.pol th:first-child,.pol td:first-child{text-align:left;color:var(--muted);font-weight:600}
 .inst{--i-bg:#000;--i-fg:#fff;--i-mut:#8a96a0;--i-seg:#1f2a31;--i-btn:#1a2329;--i-red:#ff4d5e;--i-grn:#38e08c;--i-amb:#ffbf3c;--i-org:#ff8a3d;
   background:var(--i-bg);color:var(--i-fg);border-radius:12px;padding:8px 12px 12px;display:flex;flex-direction:column;gap:4px;
   height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));min-height:460px;box-sizing:border-box;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -759,7 +759,7 @@ function dbAll(){return new Promise(res=>{if(!idb)return res(Object.values(memSe
 function dbDel(id){return new Promise(res=>{delete memSess[id];if(!idb)return res();try{const tx=idb.transaction("sess","readwrite");tx.objectStore("sess").delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
 function recEvent(e,data){if(REC.on)REC.ev.push(Object.assign({t:Date.now(),e},data||{}))}
 function recStart(t,auto){if(REC.on)return;REC.on=true;REC.auto=!!auto;REC.start=t||Date.now();REC.id="r"+REC.start;REC.pts=[];REC.ev=[{t:REC.start,e:"starts"}];REC.last=0;tackReset();addLog("Ieraksts sākts");recSaveDraft()}
-function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,boat:(S.polar&&S.polar.name)||"",course:S.order.slice(),pts:REC.pts,ev:REC.ev}}
+function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,boat:(S.polar&&S.polar.name)||"",course:S.order.slice(),lay:{src:S.laySrc,leeway:S.leeway||0,curSet:S.curSet,curKn:S.curKn},pts:REC.pts,ev:REC.ev}}
 function recSaveDraft(){if(REC.on)dbPut(sessObj("recording"))}
 async function recStop(reason){if(!REC.on)return;REC.ev.push({t:Date.now(),e:reason||"stop"});const o=sessObj("done");REC.on=false;REC.auto=false;await dbPut(o);addLog("Brauciens saglabāts ("+hms(o.end-o.start)+")"+(o.ev.some(e=>e.e==="šāviens")?" — atskaite cilnē Braucieni":""));selSess=o.id;if(!$("p-log").hidden)renderLogTab()}
 function recTick(now){let hp_,c_;if(!REC.on)return;const p=pos();if(!p||now-REC.last<1000)return;REC.last=now;const v=velocity(),sh=tackShift(),w=twd();
@@ -807,7 +807,7 @@ async function renderLogTab(){if($("p-log").hidden)return;$("tgtTab").innerHTML=
   const cell=(k,v)=>'<div class="ro"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
   if(!$("sessRep")){const d=document.createElement("div");d.id="sessRep";d.className="grid";$("sessStats").after(d)}
   $("sessStats").innerHTML=cell("Ilgums",hms(st.dur*1000))+cell("Nobraukts",dec(st.d/1852,2)+" NM")+cell("Vid. SOG",dec(st.avg,1)+" kn")+cell("Maks. SOG",dec(st.mx,1)+" kn")+cell("Halzes",st.tacks)+cell("Punkti",st.n);
-  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";renderLoss(o);renderImpl(o);
+  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";renderLoss(o);renderImpl(o);renderLay(o);
   drawSess(o)}
 $("sessList").addEventListener("click",e=>{const r=e.target.closest(".srow");if(!r)return;selSess=r.dataset.id;renderLogTab()});
 function drawSess(o){const cv=$("sessCv"),dpr=window.devicePixelRatio||1,W_=cv.clientWidth,H=cv.clientHeight;if(!W_)return;cv.width=W_*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W_,H);
@@ -1062,10 +1062,12 @@ $("bSimTack").onclick=()=>{sim.board=sim.board==="S"?"P":"S"};
 $("bPrev").onclick=()=>advance(-1,false);
 $("bNext").onclick=()=>advance(1,false);
 $("seqChips").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;S.leg=+b.dataset.i;S.finished=false;S.inZone=false;save();renderMark()});
+/* mark event with the rounded mark position (gate: the end nearer the boat) for layline accuracy */
+function mkEv(m){if(!m)return{name:""};const p=pos();let q=centerPt(m);if(p&&m.type!=="mark"){const a=itemPts(m);q=a.reduce((b,x)=>len(xy(x,p))<len(xy(b,p))?x:b)}return{name:m.name||"",lat:+q.lat.toFixed(6),lon:+q.lon.toFixed(6)}}
 function advance(k,auto){if(!S.order.length)return;
-  if(auto&&S.leg>=S.order.length-1){S.finished=true;S.finT=Date.now();{const pm=item(S.leg);recEvent("zīme",{name:pm?pm.name:""})}addLog("Pēdējā zīme apņemta");save();renderMark();return}
+  if(auto&&S.leg>=S.order.length-1){S.finished=true;S.finT=Date.now();{const pm=item(S.leg);recEvent("zīme",mkEv(pm))}addLog("Pēdējā zīme apņemta");save();renderMark();return}
   S.leg=Math.max(0,Math.min(S.order.length-1,S.leg+k));S.inZone=false;S.finished=false;save();
-  if(auto){const pm=item(S.leg-k);recEvent("zīme",{name:pm?pm.name:""});addLog("Zīme apņemta — nākamā: "+(item(S.leg)?item(S.leg).name:""));beep(true)}renderMark()}
+  if(auto){const pm=item(S.leg-k);recEvent("zīme",mkEv(pm));addLog("Zīme apņemta — nākamā: "+(item(S.leg)?item(S.leg).name:""));beep(true)}renderMark()}
 let prevP=null;
 function courseTick(){const p=pos(),w=twd();const m=item(S.leg);
   if(!p||!w||S.finished||!m){prevP=p;return}
@@ -1232,7 +1234,7 @@ function autoCert(c){if(c.cert)return;const n=String(c.name||"").trim().toUpperC
 function calPt(x){if(x.src!=="inst"||x.hdg==null)return null;let bsp=x.bsp,tws=x.tws,twa=x.twa,awa=x.awa,aws=x.aws;
     if(x.rbsp!=null&&x.raws!=null&&x.rawa!=null){const c=calAW(x.rbsp*KN,x.raws*KN,x.rawa*D2R,x.heel!=null?x.heel*D2R:null),X=c.aws*Math.sin(c.awa),Y=c.aws*Math.cos(c.awa)-c.stw;
       bsp=c.stw/KN;tws=Math.hypot(X,Y)/KN;twa=Math.atan2(X,Y)/D2R;awa=c.awa/D2R;aws=c.aws/KN}
-    if(bsp==null||tws==null||twa==null)return null;return{t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog,sail:x.sail||null,heel:x.heel??null}}
+    if(bsp==null||tws==null||twa==null)return null;return{t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog,cog:x.cog??null,twdA:x.twd??null,sail:x.sail||null,heel:x.heel??null}}
 
 function anaPts(o){const out=[];for(const x of o.pts||[]){const p=calPt(x);if(p)out.push(p)}
   /* steady: heading within ±8° over ±10 s, no gaps */
@@ -1358,6 +1360,40 @@ function implChart(s){if(s.length<3)return"";const W=340,H=130,t0=s[0].t,t1=s[s.
   return'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;font:11px var(--f-num);fill:var(--muted)">'+g+'<path d="'+ln("m")+'" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="'+ln("i")+'" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="30" y="'+(H-3)+'">'+clkHM(t0)+'</text><text x="'+(W-6)+'" y="'+(H-3)+'" text-anchor="end">'+clkHM(t1)+'</text></svg>'+
     '<p class="note"><span style="color:var(--muted)">━</span> mērītais TWS · <span style="color:var(--accent)">━</span> implied TWS (kn, minūtes mediāna)</p>'}
 const clkHM=t=>new Date(t).toTimeString().slice(0,5);
+/* ---------- layline accuracy (after a race) ----------
+   (a) Steady upwind points with B&G data: predicted ground angle to the wind = ORC beat TWA + leeway setting vs actual |COG − TWD|
+   (TWD as the app had it). Split: steering = |HDG − TWD| − target TWA, drift = |COG − TWD| − |HDG − TWD| (leeway + current; the mean of
+   both tacks cancels a cross current) → leeway suggestion. (b) Each "zīme" event after an upwind leg: the layline tack = last tack
+   followed by a board ≥ 90 s (later tacks = extra tacks). Final board COG (vector mean over its first 2/3 from +15 s — the bear-away to an overstood mark is left out — and not within 60 m of the mark);
+   offset = mark's distance from that course line, + leeward of it (overstood), − windward (short). App error = offset(actual COG) −
+   offset(predicted COG = TWD ± (target TWA + leeway)): − the app's layline was optimistic, + pessimistic. Current is not in the prediction. */
+function layAt(P,t){let b=null;for(const x of P){if(x.t>t)break;b=x}return b}
+function layCheck(o){const P=o.pts.filter(x=>x.lat!=null),ev=o.ev||[],lee=o.lay&&o.lay.leeway!=null?o.lay.leeway:(S.leeway||0),res={B:{},ap:[],lee};
+  const pts=anaPts(o).filter(p=>p.cog!=null&&p.twdA!=null&&p.sog>2&&Math.abs(p.twa)<=target(p.tws).ang+12),Bs={S:[],P:[]};
+  for(const p of pts){const tg=target(p.tws).ang,aH=Math.abs(diff(p.hdg,p.twdA)),aC=Math.abs(diff(p.cog,p.twdA));if(aH>90||aC>100)continue;Bs[p.twa>=0?"S":"P"].push({err:aC-tg-lee,helm:aH-tg,drift:aC-aH})}
+  for(const k of["S","P"]){const L=Bs[k];if(L.length>=30)res.B[k]={n:L.length,err:pctl(L.map(q=>q.err),.5),helm:pctl(L.map(q=>q.helm),.5),drift:pctl(L.map(q=>q.drift),.5)}}
+  if(res.B.S&&res.B.P)res.leeSug=(res.B.S.drift+res.B.P.drift)/2;
+  const mk=ev.filter(e=>e.e==="zīme"),tk=ev.filter(e=>e.e==="halze");
+  mk.forEach((e,i)=>{const t0=i?mk[i-1].t:(ev.find(x=>x.e==="šāviens")||{t:o.start}).t;let M=e.lat!=null?{lat:e.lat,lon:e.lon}:null;
+    if(!M){let best=0;for(const x of P){if(Math.abs(x.t-e.t)>90000)continue;const a=layAt(P,x.t-15000),c=layAt(P,x.t+15000);if(!a||!c||c===x)continue;const q=xy(x,a),r=xy(c,x);if(len(q)<5||len(r)<5)continue;const tu=Math.abs(diff(brg(q),brg(r)));if(tu>best){best=tu;M=x}}}
+    if(!M)return;const T=tk.filter(x=>x.t>t0&&x.t<e.t);let li=-1;for(let k=T.length-1;k>=0;k--){if((k<T.length-1?T[k+1].t:e.t)-T[k].t>=90000){li=k;break}}if(li<0)return;
+    const ts=T[li].t+15000,te=li<T.length-1?T[li+1].t:e.t,seg=P.filter(x=>x.t>=ts&&x.t<=ts+(te-ts)*2/3&&len(xy(M,x))>60);if(seg.length<20)return;
+    let sx=0,sy=0;for(let k=1;k<seg.length;k++){const d=xy(seg[k],seg[k-1]);sx+=d.x;sy+=d.y}if(Math.hypot(sx,sy)<50)return;const C=brg({x:sx,y:sy});
+    const tw=seg.filter(x=>x.twd!=null).map(x=>x.twd);if(tw.length<10)return;let ux=0,uy=0;tw.forEach(d=>{ux+=Math.sin(d*D2R);uy+=Math.cos(d*D2R)});const W=wrap360(Math.atan2(ux,uy)/D2R);
+    const side=diff(W,C);if(Math.abs(side)>80)return;const ws=seg.filter(x=>x.tws!=null).map(x=>x.tws),tws=ws.length?pctl(ws,.5):S.tws||10,Cp=wrap360(W-Math.sign(side)*(target(tws).ang+lee));
+    const Q=seg[0],m=xy(M,Q),lw=vec(W+180,1),off=c=>{const u=vec(c,1);let n={x:u.y,y:-u.x};if(dot(n,lw)<0)n={x:-n.x,y:-n.y};return dot(m,n)};
+    const D=len(m),o1=off(C),o2=off(Cp);res.ap.push({name:e.name||"",D,off:o1,app:o1-o2,deg:Math.atan2(o1,D)/D2R,extra:T.length-1-li,C,Cp,est:e.lat==null})});
+  return res}
+function renderLay(o){let el=$("layAcc");if(!el){el=document.createElement("div");el.id="layAcc";($("implWind")||$("lossBud")||$("sessRep")).after(el)}
+  const r=layCheck(o);if(!r.ap.length&&!r.B.S&&!r.B.P){el.innerHTML="";return}const sm=v=>(v>=0?"+":"−")+Math.round(Math.abs(v)),sd=v=>(v>=0?"+":"−")+dec(Math.abs(v),1)+"°";
+  let h='<h3 class="reph">Layline precizitāte</h3>';
+  if(r.ap.length){h+='<div class="tblwrap"><table class="pol"><tr><th>Zīme</th><th>No halzes</th><th>Faktiski</th><th>Lietotne</th><th>+H</th></tr>'+r.ap.map(a=>'<tr><td>'+esc(a.name||"–")+(a.est?" *":"")+'</td><td>'+dist(a.D)+'</td><td style="color:'+(Math.abs(a.off)<15?"var(--good)":Math.abs(a.off)<40?"var(--warn)":"var(--bad)")+'">'+sm(a.off)+' m</td><td>'+sm(a.app)+' m</td><td>'+(a.extra||"")+'</td></tr>').join("")+'</table></div>';
+    h+='<p class="note"><b>Faktiski</b> — cik tālu zīme bija no pēdējā garā halsa līnijas: + pārsniegts (halzēji par vēlu), − nepietika (par agru; +H — papildu halzes). <b>Lietotne</b> — cik no tā dotu lietotnes layline kļūda (ORC TWA + dreifs '+dec(r.lee,0)+'°, bez straumes): − lietotne solīja asāku kursu, nekā braucāt, + piesardzīgāku. 1° kļūda 500 m attālumā ≈ 9 m.'+(r.ap.some(a=>a.est)?" * — zīmes vieta noteikta pēc trases pagrieziena (vecāks ieraksts).":"")+'</p>'}
+  const B=r.B,bl={S:"Labā halze",P:"Kreisā halze"};
+  if(B.S||B.P){h+='<h4>Kurss pret vēju kreisējumā</h4><div class="tblwrap"><table class="pol"><tr><th>Halze</th><th>Kļūda</th><th>Stūrēšana</th><th>Dreifs</th><th>n</th></tr>'+["S","P"].filter(k=>B[k]).map(k=>'<tr><td>'+bl[k]+'</td><td>'+sd(B[k].err)+'</td><td>'+sd(B[k].helm)+'</td><td>'+dec(B[k].drift,1)+'°</td><td><small>'+B[k].n+'</small></td></tr>').join("")+'</table></div>';
+    const sug=r.leeSug!=null?Math.round(r.leeSug):null;
+    h+='<p class="note">Kļūda = faktiskais COG leņķis pret vēju − lietotnes prognoze; + braucāt platāk (lietotnes layline par optimistisku). Stūrēšana = HDG pret vēju − ORC mērķa TWA. Dreifs = COG pret HDG (sānu dreifs + straume).'+(sug!=null?" Abu halžu vidējais dreifs "+dec(r.leeSug,1)+"° (straume šķērsām izlīdzinās)"+(sug!==Math.round(S.leeway||0)?'. <button class="small" id="bLeeAcc" data-v="'+sug+'">Lietot dreifu '+sug+'°</button>':" — iestatījums atbilst."):" Dreifa ieteikumam vajag abas halzes (≥ 30 punkti katrā).")+'</p>'}
+  el.innerHTML=h;const b=$("bLeeAcc");if(b)b.onclick=()=>{S.leeway=+b.dataset.v;save();if($("sLee"))$("sLee").value=S.leeway;renderLay(o);$("layAcc").insertAdjacentHTML("beforeend",'<p class="note">✓ Dreifs iestatīts '+S.leeway+'°.</p>')}}
 function renderImpl(o){let el=$("implWind");if(!el){el=document.createElement("div");el.id="implWind";($("lossBud")||$("sessRep")).after(el)}
   const r=implWind(o);if(!r||!r.all){el.innerHTML="";return}const sk=v=>(v>=0?"+":"−")+dec(Math.abs(v),1),L={up:"↑ Augšvējš",reach:"→ Sānvējš",down:"↓ Aizvējš"};
   let h='<h3 class="reph">Implied wind</h3><p class="note">Pie kāda vēja ORC polārs dotu tādu ātrumu, kādu braucām. Mazāks par mērīto — braucām lēnāk par polāru (iztrūkums izteikts vēja mezglos).</p>';
@@ -2188,7 +2224,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.13";let updInfo=null;
+const APP_VER="2026-12-03.14";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
