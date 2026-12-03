@@ -168,6 +168,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi, šādā secībā: S
   - sniegums (kopā, augšvējā, aizvējā);
   - vidējais un maksimālais BSP;
   - TWS diapazons, TWD un tā svārstības.
+- **Buru izvēle no datiem:** katrai TWS × TWA šūnai sniegums pret polāru (mediāna) katrai atzīmētajai burai; ja viena ir vismaz par 2 % labāka un tabulā ir cita, šūna atzīmēta ar „!”, un ieteikumus var pieņemt ar pogu.
 - **Zaudējumu bilance:** cik sekunžu zaudēts pret polāras ideālo laiku un kur:
   - komandas zudumi: starts, halzes un pagriezieni, zīmju apņemšana, ātrums pret polāru, leņķis (par asu / par dziļu), nepareizā halze (kritumos);
   - ārējie: vējš (spiediens, maiņas), dreifs un straume;
@@ -180,6 +181,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi, šādā secībā: S
   - "→ Tabulā" pārnes iestatījumus uz ierigošanas tabulu.
 
 ### 2.8 Iestatījumi
+- **Buras un buru izvēles tabula:** buras pēc ORC sertifikāta (foks J 46,79 m², simetrisks spinakers S 126,16 m²), var pievienot citas; tabula TWS × TWA ar ieteicamo buru (pieskāriens maina). Skatā Trims poga ⛵ atzīmē, kura bura augšā (saglabājas ierakstā), un rinda rāda ieteicamo buru; ja tā atšķiras ilgāk par 15 s — „Ieteicams …” un dzeltena poga. Lauks „Bura (ieteicamā)” pieejams skatam Savs.
 - **Polāras:** ORC (Gabriel, ievadāmas); mērķa TWA/VMG augšvējā un aizvējā; halzes zudums sekundēs (noklusējums 15 s).
 - **Vējš:**
   - TWD avots: instrumenti, halžu kursi vai manuāli;
