@@ -168,6 +168,11 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi, šādā secībā: S
   - sniegums (kopā, augšvējā, aizvējā);
   - vidējais un maksimālais BSP;
   - TWS diapazons, TWD un tā svārstības.
+- **Zaudējumu bilance:** cik sekunžu zaudēts pret polāras ideālo laiku un kur:
+  - komandas zudumi: starts, halzes un pagriezieni, zīmju apņemšana, ātrums pret polāru, leņķis (par asu / par dziļu), nepareizā halze (kritumos);
+  - ārējie: vējš (spiediens, maiņas), dreifs un straume;
+  - pa posmiem ar galveno zuduma iemeslu;
+  - katrs manevrs: pagrieziena leņķis, zudums sekundēs un metros, SOG pirms un minimālais; vidējais → poga, kas to iestata kā halzes zudumu.
 - **Eksports:** CSV, JSON, GPX (lietotnē arī kopīgošana).
 - **Trima žurnāls:**
   - pieraksti ar iestatījumiem, piezīmi un 60 s vidējiem rādījumiem;
@@ -304,6 +309,20 @@ Līnijas koordinātas ar sākumpunktu PIN:
 - **Augšvējš / aizvējš:** |TWA| < 70° / > 110°.
 - **TWS diapazons:** p10–p90.
 - **TWD svārstības:** p10–p90 ap vidējo.
+
+### 4.9 Zaudējumu bilance
+- **Posma ass:** kreisējumā vidējais TWD, pa vējam TWD + 180°, sānvējā posma virziens. Bez zīmju notikumiem — pēc katras sekundes TWA (augšvējš vai aizvējš).
+- **Mērķis Vt:** polāras VMG (sānvējā ātrums pie posma TWA) pie posma vidējā TWS.
+- **Katra sekunde:** iztrūkums Vt − p (p — SOG projekcija uz asi) sadalās bez atlikuma:
+  - vējš = Vt − Vo (Vo — labākais polāras VMC jebkurā halzē pie esošā TWS un TWD);
+  - nepareizā halze = Vo − Vk (Vk — labākais šajā halzē);
+  - leņķis = Vk − polāras ātrums pie braukta TWA (uz asi);
+  - ātrums = polāras ātrums − BSP (uz asi);
+  - dreifs = BSP − SOG (uz asi).
+- **Sekundes:** Σ iztrūkums · dt / Vt.
+- **Manevri un zīmes:** logs −10…+30 s ap pagrieziena vidu (zīmei −20…+30 s); manevram pieskaita tikai daļu virs vidējā 20 s pirms un pēc.
+- **Starts:** attālums aiz līnijas šāvienā / Vt.
+- **Izmērītais manevra zudums (tikai GPS):** progress pa kursu bisektrisi pret vidējo progresu 20 s pirms un pēc; metri un sekundes.
 
 ---
 

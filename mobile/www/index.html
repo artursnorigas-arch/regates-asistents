@@ -72,7 +72,7 @@ input,select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);bo
 .tabs button[aria-selected="true"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
 .twsrow{align-items:center;gap:10px}.twsrow .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}.twsv{font-family:var(--f-num);font-weight:700;font-size:30px;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}.twsrow .ro{margin-left:auto;text-align:right}
 textarea{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;box-sizing:border-box}
-.tblwrap{overflow-x:auto}.pol{border-collapse:collapse;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:15px;min-width:100%}.pol th,.pol td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.pol th:first-child,.pol td:first-child{text-align:left;color:var(--muted);font-weight:600}
+.tblwrap{overflow-x:auto}.lbr{display:grid;grid-template-columns:minmax(0,1fr) 30% 58px;gap:8px;align-items:center;padding:3px 0;font-size:15px}.lbr b{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}.lbb{height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.lbb i{display:block;height:100%}.lbr.ext{color:var(--muted)}#lossBud h4{margin:12px 0 4px;font-size:15px}.pol{border-collapse:collapse;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:15px;min-width:100%}.pol th,.pol td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.pol th:first-child,.pol td:first-child{text-align:left;color:var(--muted);font-weight:600}
 .inst{--i-bg:#000;--i-fg:#fff;--i-mut:#8a96a0;--i-seg:#1f2a31;--i-btn:#1a2329;--i-red:#ff4d5e;--i-grn:#38e08c;--i-amb:#ffbf3c;--i-org:#ff8a3d;
   background:var(--i-bg);color:var(--i-fg);border-radius:12px;padding:8px 12px 12px;display:flex;flex-direction:column;gap:4px;
   height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));min-height:460px;box-sizing:border-box;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -780,7 +780,7 @@ async function renderLogTab(){if($("p-log").hidden)return;
   const cell=(k,v)=>'<div class="ro"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
   if(!$("sessRep")){const d=document.createElement("div");d.id="sessRep";d.className="grid";$("sessStats").after(d)}
   $("sessStats").innerHTML=cell("Ilgums",hms(st.dur*1000))+cell("Nobraukts",dec(st.d/1852,2)+" NM")+cell("Vid. SOG",dec(st.avg,1)+" kn")+cell("Maks. SOG",dec(st.mx,1)+" kn")+cell("Halzes",st.tacks)+cell("Punkti",st.n);
-  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";
+  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";renderLoss(o);
   drawSess(o)}
 $("sessList").addEventListener("click",e=>{const r=e.target.closest(".srow");if(!r)return;selSess=r.dataset.id;renderLogTab()});
 function drawSess(o){const cv=$("sessCv"),dpr=window.devicePixelRatio||1,W_=cv.clientWidth,H=cv.clientHeight;if(!W_)return;cv.width=W_*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W_,H);
@@ -1193,10 +1193,13 @@ function renderCompCerts(){const F=fleet();$("compCerts").innerHTML=S.comp.lengt
 $("compCerts").onchange=e=>{const i=e.target.dataset.cc;if(i==null)return;S.comp[+i].cert=e.target.value||null;save()};
 function autoCert(c){if(c.cert)return;const n=String(c.name||"").trim().toUpperCase();const b=n&&fleet().find(b=>String(b.n).toUpperCase()===n);if(b)c.cert=b.s}
 /* ---------- analysis of recordings: own polars vs ORC and calibration check ---------- */
-function anaPts(o){const out=[];for(const x of o.pts||[]){if(x.src!=="inst"||x.hdg==null)continue;let bsp=x.bsp,tws=x.tws,twa=x.twa,awa=x.awa,aws=x.aws;
+/* one recorded point with calibration re-applied to the raw values (null without B&G data) */
+function calPt(x){if(x.src!=="inst"||x.hdg==null)return null;let bsp=x.bsp,tws=x.tws,twa=x.twa,awa=x.awa,aws=x.aws;
     if(x.rbsp!=null&&x.raws!=null&&x.rawa!=null){const c=calAW(x.rbsp*KN,x.raws*KN,x.rawa*D2R,x.heel!=null?x.heel*D2R:null),X=c.aws*Math.sin(c.awa),Y=c.aws*Math.cos(c.awa)-c.stw;
       bsp=c.stw/KN;tws=Math.hypot(X,Y)/KN;twa=Math.atan2(X,Y)/D2R;awa=c.awa/D2R;aws=c.aws/KN}
-    if(bsp==null||tws==null||twa==null)continue;out.push({t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog})}
+    if(bsp==null||tws==null||twa==null)return null;return{t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog}}
+
+function anaPts(o){const out=[];for(const x of o.pts||[]){const p=calPt(x);if(p)out.push(p)}
   /* steady: heading within ±8° over ±10 s, no gaps */
   return out.filter((p,i)=>{if(!(p.bsp>1))return false;let n=0;for(let j=i-1;j>=0&&p.t-out[j].t<=10000;j--){if(Math.abs(diff(out[j].hdg,p.hdg))>8)return false;n++}
     for(let j=i+1;j<out.length&&out[j].t-p.t<=10000;j++){if(Math.abs(diff(out[j].hdg,p.hdg))>8)return false;n++}return n>=12})}
@@ -1230,6 +1233,77 @@ async function calCheck(){const segs=[];for(const o of await dbAll()){const pts=
       +'<div><b>TWS starpība</b><br>labā − kreisā '+sgd(dT,1)+' kn'+(Math.abs(dT)>.8?"<br>pārbaudi sasvēruma korekciju":"")+'</div></div>'}
   if(sp.length>=60){const r=pctl(sp,.5);h+='<p class="note">SOG/BSP mediāna '+dec(r,3)+' no '+sp.length+' punktiem → BSP koeficients ≈ '+dec(C.bspK*r,3)+' (ja straume bija maza vai braucieni dažādos virzienos).</p>'}
   $("calChk").innerHTML=h}
+/* ---------- zaudējumu bilance (loss budget, after a race) ----------
+   Race gun→finish (else the recording) is split into legs at the mark events. Each leg: axis = mean TWD (beat), TWD+180 (run)
+   or the leg bearing (reach); Vt = polar VMG (reach: polar speed at the leg's TWA) at the leg's mean TWS. Without mark events
+   the race is one "mix" leg and each second takes the up- or downwind axis by its own TWA.
+   Per second the progress deficit Vt − p (p = SOG along the axis) splits additively into
+   vējš Vt−Vo, halze Vo−Vk, leņķis Vk−Vp, ātrums Vp−Vb, dreifs Vb−p, where Vo is the best polar VMC on either tack at the
+   current TWS/TWD, Vk the best on the current tack, Vp polar speed at the sailed TWA and Vb BSP (all projected on the axis).
+   Seconds lost = Σ deficit·dt / Vt. In maneuver windows (turn −10…+30 s) and mark windows (−20…+30 s) the part above the
+   average of the 20 s before and after goes to Manevri / Zīmes; the average itself is split like normal sailing.
+   Measured maneuver loss (GPS only): progress along the bisector of the courses before and after, against their mean. */
+const LB_K=[["start","Starts (attālums līdz līnijai)"],["man","Halzes un pagriezieni"],["mark","Zīmju apņemšana"],["spd","Ātrums pret polāru"],["ang","Leņķis (par asu / par dziļu)"],["side","Nepareizā halze (kritumos)"],["wind","Vējš (spiediens, maiņas)"],["drift","Dreifs, straume, GPS"],["na","Bez instrumentu datiem"]],
+  LB_EXT=["wind","drift","na"],LB_S={start:"starts",man:"manevri",mark:"zīmes",spd:"ātrums",ang:"leņķis",side:"halze"};
+function lbTbl(tws,c){const k=Math.round(tws*2)/2;if(c[k])return c[k];const b=target(k),r=runTarget(k),A=[];for(let a=b.ang;a<r.ang;a+=2)A.push([a,speedAt(a,k)]);A.push([r.ang,r.bsp]);return c[k]=A}
+function lbBest(T,twd,ax,side){let m=-1e9;for(const s of side?[side]:[1,-1])for(const [a,v] of T){const x=v*Math.cos(diff(twd-s*a,ax)*D2R);if(x>m)m=x}return m}
+function lossBudget(o){const ev=o.ev||[],gun=ev.find(e=>e.e==="šāviens"),fin=ev.find(e=>e.e==="finišs"),t0=gun?gun.t:o.start,t1=fin?fin.t:o.end;
+  const A=(o.pts||[]).filter(x=>x.lat!=null&&x.sog!=null&&x.cog!=null&&x.t>=t0-70000&&x.t<=t1+70000).map(x=>{const I=calPt(x);return{t:x.t,x,I,sog:x.sog,cog:x.cog,twd:I?wrap360(I.hdg+I.twa):x.twd}});
+  const R=A.filter(q=>q.t>=t0&&q.t<=t1);if(R.length<60)return null;
+  const near=t=>{let b=A[0];for(const q of A)if(Math.abs(q.t-t)<Math.abs(b.t-t))b=q;return b},avg=a=>a.reduce((p,c)=>p+c,0)/a.length,
+    cmean=a=>a.length?brg(a.reduce((p,d)=>add(p,vec(d,1)),{x:0,y:0})):null;
+  const mk=ev.filter(e=>e.e==="zīme"&&e.t>t0&&e.t<t1),bnd=[t0,...mk.map(e=>e.t),t1],legs=[];
+  for(let k=0;k<bnd.length-1;k++){const a=bnd[k],b=bnd[k+1],Q=R.filter(q=>q.t>=a&&q.t<b),pa=near(a),pb=near(b),Dv=xy(pb.x,pa.x),D=len(Dv),lb=brg(Dv);
+    const wd=cmean(Q.filter(q=>q.twd!=null).map(q=>q.twd)),ti=Q.filter(q=>q.I).map(q=>q.I.tws),tws=ti.length>=10?avg(ti):null,lt=wd!=null?Math.abs(diff(lb,wd)):null;let mode="mix";
+    if(mk.length&&lt!=null&&D>100){const ba=tws?target(tws).ang:42,ra=tws?runTarget(tws).ang:150;mode=lt<ba+20?"up":lt>ra-25?"down":"reach"}
+    legs.push({k,a,b,D,lb,wd,tws,lt,mode,name:k<mk.length?"līdz "+(mk[k].name||String(k+1)):(fin?"līdz finišam":"līdz beigām"),T:(b-a)/1000,B:{},cov:0})}
+  const axisOf=(L,q)=>{if(L.wd==null)return null;if(L.mode==="up")return L.wd;if(L.mode==="down")return wrap360(L.wd+180);if(L.mode==="reach")return L.lb;
+      return(q.I?Math.abs(q.I.twa)<90:Math.cos(diff(q.cog,L.wd)*D2R)>0)?L.wd:wrap360(L.wd+180)},
+    vtOf=(L,ax)=>!L.tws?null:L.mode==="reach"?speedAt(L.lt,L.tws):ax===L.wd?target(L.tws).vmg:runTarget(L.tws).vmg;
+  const cache={},recs=[];
+  for(const L of legs){const Q=R.filter(q=>q.t>=L.a&&q.t<L.b);Q.forEach((q,i)=>{const dt=Math.min((i+1<Q.length?Q[i+1].t:L.b)-q.t,5000)/1000,ax=axisOf(L,q),Vt=ax==null?null:vtOf(L,ax);
+    if(!(Vt>.3)||!(dt>0))return;const p=q.sog*Math.cos(diff(q.cog,ax)*D2R),r={t:q.t,L,dt,f:(Vt-p)/Vt,c:null,w:-1};L.cov+=dt;
+    if(q.I){const I=q.I,T=lbTbl(I.tws,cache),tw=wrap360(I.hdg+I.twa),sd=I.twa>=0?1:-1,Vo=lbBest(T,tw,ax,0),Vk=lbBest(T,tw,ax,sd),ch=Math.cos(diff(I.hdg,ax)*D2R),Vp=speedAt(Math.abs(I.twa),I.tws)*ch,Vb=I.bsp*ch;
+      r.c={wind:(Vt-Vo)/Vt,side:(Vo-Vk)/Vt,ang:(Vk-Vp)/Vt,spd:(Vp-Vb)/Vt,drift:(Vb-p)/Vt}}
+    recs.push(r)})}
+  /* maneuvers: turn centre = first time the course is half-way between the courses before and after */
+  const cogAt=(a,b)=>{const Z=A.filter(q=>q.t>=a&&q.t<b&&q.sog>.5);return Z.length<3?null:{c:brg(Z.reduce((p,q)=>add(p,vec(q.cog,q.sog)),{x:0,y:0})),twa:Z.filter(q=>q.I).map(q=>Math.abs(q.I.twa)),twd:Z.map(q=>q.twd).filter(v=>v!=null)}};
+  const wins=mk.map(e=>({a:e.t-20000,b:e.t+30000,kind:"mark"})),mans=[];
+  for(const e of ev.filter(e=>e.e==="halze"&&e.t>t0&&e.t<t1)){const pre=cogAt(e.t-45000,e.t-25000),post=cogAt(e.t+15000,e.t+30000),turn=pre&&post?Math.abs(diff(post.c,pre.c)):null;if(turn!=null&&turn<30)continue;
+    let c=e.t-5000;if(turn)for(const q of A){if(q.t<e.t-25000)continue;if(q.t>e.t+10000)break;if(Math.abs(diff(q.cog,pre.c))>=turn/2){c=q.t;break}}
+    const w={a:c-10000,b:c+30000,kind:"man",c,turn},mw=wins.find(x=>x.kind==="mark"&&x.a<w.b&&w.a<x.b);if(mw){mw.a=Math.min(mw.a,w.a);mw.b=Math.max(mw.b,w.b);continue}wins.push(w);mans.push(w)}
+  for(const w of mans){const pr=cogAt(w.a-20000,w.a),po=cogAt(w.b,w.b+20000);w.ovl=mans.some(x=>x!==w&&x.a<w.b+20000&&w.a-20000<x.b);if(!pr||!po||!w.turn)continue;
+    const ax=circMean(pr.c,po.c),pm=q=>q.sog*Math.cos(diff(q.cog,ax)*D2R),ref=avg(A.filter(q=>q.t>=w.a-20000&&q.t<w.a||q.t>w.b&&q.t<=w.b+20000).map(pm)),W=A.filter(q=>q.t>=w.a&&q.t<=w.b);
+    let lm=0,mn=99;W.forEach((q,i)=>{lm+=(ref-pm(q))*Math.min((i+1<W.length?W[i+1].t:w.b)-q.t,5000)/1000*KN;mn=Math.min(mn,q.sog)});
+    w.type=pr.twa.length?(avg(pr.twa)<90?"halze":"pagrieziens"):pr.twd.length?(Math.cos(diff(pr.c,pr.twd[0])*D2R)>0?"halze":"pagrieziens"):"manevrs";
+    w.ref=ref;w.lossM=lm;w.lossS=ref>.3?lm/(ref*KN):null;w.min=mn;w.into=avg(A.filter(q=>q.t>=w.a-20000&&q.t<w.a).map(q=>q.sog))}
+  recs.forEach(r=>{wins.forEach((w,i)=>{if(r.t>=w.a&&r.t<=w.b&&(r.w<0||wins[r.w].kind!=="mark"))r.w=i})});
+  const norm=recs.filter(r=>r.w<0),B=(L,k,v)=>{L.B[k]=(L.B[k]||0)+v},bc={},
+    base=rs=>{if(!rs.length)return{f:0,c:null};const c={};let all=true;rs.forEach(r=>{if(!r.c){all=false;return}for(const k in r.c)c[k]=(c[k]||0)+r.c[k]/rs.length});return{f:avg(rs.map(r=>r.f)),c:all?c:null}};
+  for(const r of recs){if(r.w<0){if(r.c)for(const k in r.c)B(r.L,k,r.c[k]*r.dt);else B(r.L,"na",r.f*r.dt);continue}
+    const w=wins[r.w],key=r.w+"|"+r.L.k;if(!bc[key]){let nb=norm.filter(n=>n.L===r.L&&(n.t>=w.a-20000&&n.t<w.a||n.t>w.b&&n.t<=w.b+20000));if(!nb.length)nb=norm.filter(n=>n.L===r.L);bc[key]=base(nb)}
+    const bs=bc[key];B(r.L,w.kind,(r.f-bs.f)*r.dt);if(bs.c)for(const k in bs.c)B(r.L,k,bs.c[k]*r.dt);else B(r.L,"na",bs.f*r.dt)}
+  let st=null;const L0=legs[0];if(gun&&gun.dtl!=null&&L0&&L0.tws){const Vt=L0.mode==="down"?runTarget(L0.tws).vmg:L0.mode==="reach"?speedAt(L0.lt,L0.tws):target(L0.tws).vmg;st=gun.dtl>0?{ocs:true,dtl:gun.dtl}:{s:-gun.dtl/(Vt*KN),dtl:gun.dtl}}
+  const tot={};legs.forEach(L=>{for(const k in L.B)tot[k]=(tot[k]||0)+L.B[k]});if(st&&st.s!=null)tot.start=st.s;
+  return{legs,mans,st,tot,T:(t1-t0)/1000,gun:!!gun,fin:!!fin,mix:!mk.length,hasI:recs.some(r=>r.c),cov:legs.reduce((a,L)=>a+(L.tws?L.T:0),0)}}
+function renderLoss(o){let el=$("lossBud");if(!el){el=document.createElement("div");el.id="lossBud";$("sessRep").after(el)}
+  const r=lossBudget(o);if(!r){el.innerHTML="";return}const sg=s=>(s<-.5?"−":s>.5?"+":"")+hmsS(s),M={up:"↑",down:"↓",reach:"→",mix:"↕"};
+  let h='<h3 class="reph">Zaudējumu bilance</h3>';
+  if(!r.cov)h+='<p class="note">Ātruma, leņķa un vēja sadalījumam vajag B&amp;G datus (TWS, TWA, BSP). Bez tiem ir tikai manevru zudumi.</p>';
+  else{const keys=LB_K.filter(([k])=>Math.abs(r.tot[k]||0)>=.5),mx=Math.max(1,...keys.map(([k])=>Math.abs(r.tot[k]))),crew=LB_K.filter(([k])=>!LB_EXT.includes(k)).reduce((a,[k])=>a+(r.tot[k]||0),0),all=Object.values(r.tot).reduce((a,v)=>a+v,0);
+    h+='<p class="note">'+(r.gun?"No šāviena":"No ieraksta sākuma")+(r.fin?" līdz finišam":" līdz ieraksta beigām")+': '+hmsS(r.T)+(r.cov<r.T-1?" (ar vēja datiem "+hmsS(r.cov)+")":"")+'. Ideālais laiks pēc polāras '+hmsS(r.cov-all)+', starpība <b>'+sg(all)+'</b>'+(r.cov>0?" ("+Math.round(all/r.cov*100)+" %)":"")+'.</p>';
+    h+=keys.map(([k,l])=>{const v=r.tot[k];return'<div class="lbr'+(LB_EXT.includes(k)?" ext":"")+'"><span>'+l+'</span><span class="lbb"><i style="width:'+Math.round(Math.abs(v)/mx*100)+'%;background:var('+(v>0?"--bad":"--good")+')"></i></span><b>'+sg(v)+'</b></div>'}).join("");
+    h+='<p class="note">Komandas zudumi kopā <b>'+sg(crew)+'</b>. Pelēkās rindas nav komandas kļūdas. Vējš ar „−” nozīmē, ka maiņas vai brāzmas deva iespēju iegūt; ja „Nepareizā halze” ir maza, tā tika izmantota. + ir zudums, − ieguvums.'+(r.st&&r.st.ocs?" Starts: PĀRI līnijai "+dec(r.st.dtl,0)+" m (OCS).":"")+(r.mix?" Zīmju notikumu nav — posmi nav atdalīti, ass pēc kursa pret vēju.":"")+'</p>';
+    h+='<h4>Posmi</h4><div class="tblwrap"><table class="pol"><tr><th>Posms</th><th>Laiks</th><th>Zudums</th><th>Galvenais</th></tr>'+r.legs.map((L,i)=>{if(!L.tws)return'<tr><td>'+L.name+'</td><td>'+hmsS(L.T)+'</td><td colspan="2">nav vēja datu</td></tr>';
+      const s=Object.values(L.B).reduce((a,v)=>a+v,0),top=LB_K.filter(([k])=>!LB_EXT.includes(k)&&(L.B[k]||0)>=1).sort((a,b)=>L.B[b[0]]-L.B[a[0]])[0];
+      return'<tr><td>'+M[L.mode]+' '+L.name+'</td><td>'+hmsS(L.T)+'</td><td>'+sg(s)+'</td><td style="text-align:left">'+(top?LB_S[top[0]]+" "+hmsS(L.B[top[0]]):"–")+'</td></tr>'}).join("")+'</table></div>'}
+  const mv=r.mans.filter(w=>w.lossS!=null);
+  if(mv.length){const t0=r.gun?o.ev.find(e=>e.e==="šāviens").t:o.start,grp=ty=>{const a=mv.filter(w=>w.type===ty&&!w.ovl);return a.length?{n:a.length,s:a.reduce((p,w)=>p+w.lossS,0)/a.length,m:a.reduce((p,w)=>p+w.lossM,0)/a.length}:null},tk=grp("halze"),gy=grp("pagrieziens");
+    h+='<h4>Manevri (izmērīts pēc GPS)</h4><div class="tblwrap"><table class="pol"><tr><th>Laiks</th><th>Veids</th><th>Pagr.</th><th>Zudums</th><th>SOG</th></tr>'+mv.map(w=>'<tr><td>'+mmss(w.c-t0)+'</td><td style="text-align:left">'+w.type+(w.ovl?" *":"")+'</td><td>'+Math.round(w.turn)+'°</td><td>'+dec(w.lossS,0)+' s · '+dec(w.lossM,0)+' m</td><td>'+dec(w.into,1)+'→'+dec(w.min,1)+'</td></tr>').join("")+'</table></div>';
+    h+='<p class="note">'+(tk?"Halze vidēji <b>"+dec(tk.s,0)+" s</b> ("+dec(tk.m,0)+" m, "+tk.n+"×). ":"")+(gy?"Pagrieziens vidēji <b>"+dec(gy.s,0)+" s</b> ("+dec(gy.m,0)+" m, "+gy.n+"×). ":"")+"Zudums = cik metrus laiva būtu nobraukusi vēja (vai zīmes) virzienā ar ātrumu pirms un pēc manevra. * — cits manevrs tuvāk par 20 s, vidējā nav ieskaitīts. Lietotnē layline aprēķiniem tagad "+S.loss+" s.</p>";
+    const use=tk||gy;if(use)h+='<div class="row"><button id="bUseLoss" data-v="'+Math.round(use.s)+'">Lietot '+Math.round(use.s)+' s kā halzes zudumu</button></div>'}
+  else if(r.gun||r.mans.length)h+='<p class="note">Halžu ar pietiekamiem datiem pirms un pēc (20 s) nav.</p>';
+  el.innerHTML=h;const b=$("bUseLoss");if(b)b.onclick=()=>{S.loss=+b.dataset.v;save();if($("sLoss"))$("sLoss").value=S.loss;renderLoss(o)}}
 $("bOwnPol").onclick=ownPolar;$("bCalChk").onclick=calCheck;
 $("bOrc").onclick=()=>{const g=(id,d)=>{const v=parseFloat(String($(id).value).replace(",","."));return isFinite(v)?v:d};
   S.tws=Math.max(0,g("sTws",S.tws));S.leeway=g("sLee",S.leeway);S.twsK=Math.max(.7,Math.min(1.3,g("sTwsK",S.twsK||1)));S.curSet=wrap360(g("sCurSet",S.curSet));S.curKn=Math.max(0,g("sCurKn",S.curKn));S.polar.name=$("sPolName").value;save();renderMark();$("setMsg").textContent="ORC iestatījumi saglabāti."};
@@ -1962,7 +2036,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.7";let updInfo=null;
+const APP_VER="2026-12-03.8";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
