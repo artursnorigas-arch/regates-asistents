@@ -382,6 +382,19 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
       <p class="note">Pieraksti no Trims skata ar vidējiem rādījumiem pēdējā minūtē. ★ = labākais sniegums šajā vēja joslā. "→ Tabulā" pārnes iestatījumus uz ierigošanas tabulu.</p>
       <div id="trimList"></div>
     </div>
+    <div class="card">
+      <h2>Kur zem ORC — savas polāras</h2>
+      <p class="note">No visiem braucieniem ar B&amp;G datiem: vienmērīgas burāšanas punkti (bez halzēm un pagriezieniem), pārrēķināti ar pašreizējo kalibrāciju. Šūnā: labākais noturīgais BSP (90. procentile) pret ORC polāru, % un punktu skaits. Zaļš ≥ 100 %, dzeltens 95–100 %, sarkans &lt; 95 %; tukšs — mazāk par 30 punktiem.</p>
+      <button id="bOwnPol">Aprēķināt</button>
+      <div class="tblwrap"><table class="pol" id="ownPol"></table></div>
+      <p class="note" id="ownPolNote"></p>
+    </div>
+    <div class="card">
+      <h2>Kalibrācijas pārbaude</h2>
+      <p class="note">Salīdzina kreisās un labās halzes augšvējā blakus esošos posmos: |AWA| asimetrija → AWA nobīde; TWD lēciens pēc halzes → upwash; SOG/BSP → BSP koeficients (straume to ietekmē — skaties pēc vairākiem braucieniem). Ieteikumi ir pilnas vērtības ar pašreizējo kalibrāciju; pēc saglabāšanas pārbaudi vēlreiz — atlikumam jābūt tuvu 0.</p>
+      <button id="bCalChk">Pārbaudīt</button>
+      <div id="calChk"></div>
+    </div>
     <div class="card" id="sessCard" hidden>
       <h2 id="sessTitle">Brauciens</h2>
       <canvas id="sessCv" aria-label="Brauciena trase"></canvas>
@@ -493,6 +506,20 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
       <p class="note" id="skStat">–</p>
       <p class="note">No Signal K tiek ņemti AIS mērķi (konkurenti) un savas jahtas BSP, šķietamais vējš (no tiem lietotne pati rēķina patieso vēju pret ūdeni) — sniegumam pret ORC polārām, kā arī kurss: no tā rēķina TWD (vēja virzienu) startam un vēja maiņām bez manuālas ievades. Savienojums strādā, ja lietotne atvērta no paša Signal K servera (http), jo no https lapas pārlūks neļauj atvērt ws:// savienojumu.</p>
     </div>
+    <div class="card" data-needcard="instr">
+      <h2>Instrumentu kalibrācija</h2>
+      <div class="grid">
+        <label>BSP koeficients<input id="cBspK" inputmode="decimal"></label>
+        <label>AWS koeficients<input id="cAwsK" inputmode="decimal"></label>
+        <label>AWA nobīde, ° (+ uz labo)<input id="cAwaOff" inputmode="decimal"></label>
+        <label>Upwash bakštagā, °<input id="cUp" inputmode="decimal"></label>
+        <label>Vēja sensora augstums, m<input id="cMastH" inputmode="decimal"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="cHeel">Sasvēruma korekcija vēja sensoram (navigation.attitude no B&amp;G kompasa)</label>
+      <button id="bCal">Saglabāt kalibrāciju</button>
+      <p class="note" id="calLive">–</p>
+      <p class="note">Korekcijas pieliek neapstrādātajiem Signal K datiem pirms patiesā vēja aprēķina. Ja B&amp;G displejā kalibrācija jau ir veikta, šeit atstāj 1,00 un 0. Upwash: grādi, ko atņem no |AWA| bakštagā (pilnībā līdz 30°, līdz 90° izzūd). Sensora augstums: ORC polāras dotas vējam 10 m augstumā; 0 = nekoriģēt, citādi TWS·(10/h)^(1/7) — piemēram, 18 m → ×0,92. Pārbaudi kalibrāciju cilnē Braucieni → „Kalibrācijas pārbaude”.</p>
+    </div>
     <div class="card">
       <h2>Simulācija un dati</h2>
       <label class="check"><input type="checkbox" id="sSim">Simulācijas režīms (bez GPS)</label>
@@ -523,8 +550,8 @@ const EX_POLAR={name:"Gabriel LAT-3 · ORC Club 2026, Nr. 040/26",tws:[4,6,8,10,
   twa:[52,60,75,90,110,120,135,150],
   spd:[[4.12,5.63,6.62,7.19,7.48,7.61,7.68,7.74,7.74],[4.42,5.92,6.86,7.37,7.64,7.78,7.86,7.93,7.96],[4.65,6.12,7.02,7.49,7.78,7.98,8.12,8.27,8.37],[4.53,5.99,6.96,7.49,7.81,8.06,8.27,8.62,8.84],
        [4.24,5.91,7.06,7.66,8.01,8.29,8.49,8.84,9.15],[4.10,5.75,6.92,7.59,8.00,8.36,8.71,9.25,9.65],[3.59,5.16,6.38,7.26,7.78,8.18,8.58,9.47,10.43],[2.98,4.38,5.56,6.57,7.32,7.79,8.17,8.98,9.92]],
-  run:[2.58,3.79,4.82,5.70,6.45,7.06,7.53,8.25,9.00],gybe:[140.8,144.7,148.9,152.3,157.9,165.1,170.9,177.2,172.7]};
-const DEF={off:{},comp:[],skUrl:"ws://10.10.10.1:3000/signalk/v1/stream?subscribe=none",skOn:false,cb:null,pin:null,marks:{},order:[],leg:0,finished:false,inZone:false,minD:0,zone:40,raceStart:null,twd:null,twdSrc:"auto",tacks:{S:null,P:null},polar:EX_POLAR,tws:10,leeway:3,twsK:1,curSet:0,curKn:0,laySrc:"orc",day:false,autoRace:false,c1:"sog",c2:"cog",cbar:"shift",bow:8,scr:0,
+  run:[2.58,3.79,4.82,5.70,6.45,7.06,7.53,8.25,9.00],gybe:[140.8,144.7,148.9,152.3,157.8,165.1,170.9,177.2,172.7]};
+const DEF={off:{},comp:[],skUrl:"ws://10.10.10.1:3000/signalk/v1/stream?subscribe=none",skOn:false,cb:null,pin:null,marks:{},order:[],leg:0,finished:false,inZone:false,minD:0,zone:40,raceStart:null,twd:null,twdSrc:"auto",tacks:{S:null,P:null},polar:EX_POLAR,tws:10,leeway:3,twsK:1,cal:{bspK:1,awsK:1,awaOff:0,up:0,heel:true,mastH:0},curSet:0,curKn:0,laySrc:"orc",day:false,autoRace:false,c1:"sog",c2:"cog",cbar:"shift",bow:8,scr:0,
   seq:{type:"5",n:1,prep:"P",running:false,t0:0,offset:0,ap:false,fs:false,xUntil:0,log:[]},
   horn:true,beep:true,loss:15,sim:false,
   rig:[{lo:0,hi:6,heel:10},{lo:6,hi:9,heel:15},{lo:9,hi:12,heel:19},{lo:12,hi:15,heel:21},{lo:15,hi:18,heel:23},{lo:18,hi:99,heel:24}],trimLog:[]};
@@ -690,10 +717,10 @@ function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,
 function recSaveDraft(){if(REC.on)dbPut(sessObj("recording"))}
 async function recStop(reason){if(!REC.on)return;REC.ev.push({t:Date.now(),e:reason||"stop"});const o=sessObj("done");REC.on=false;REC.auto=false;await dbPut(o);addLog("Brauciens saglabāts ("+hms(o.end-o.start)+")"+(o.ev.some(e=>e.e==="šāviens")?" — atskaite cilnē Braucieni":""));selSess=o.id;if(!$("p-log").hidden)renderLogTab()}
 function recTick(now){let hp_,c_;if(!REC.on)return;const p=pos();if(!p||now-REC.last<1000)return;REC.last=now;const v=velocity(),sh=tackShift(),w=twd();
-  REC.pts.push({t:now,lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),sog:v?+(len(v)/KN).toFixed(2):null,cog:v&&len(v)>.3?Math.round(brg(v)):null,dev:sh?Math.round(sh.dev):null,lift:sh&&sh.lift!=null?Math.round(sh.lift):null,twd:w?Math.round(w.v):null,tack:TK.side,heel:(hp_=heelPitch())?Math.round(hp_.heel):null,pitch:hp_?Math.round(hp_.pitch):null,comp:(c_=compassNow())!=null?Math.round(c_):null,mnt:S.mounted?1:0,...recInst(now)})}
+  REC.pts.push({t:now,lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),sog:v?+(len(v)/KN).toFixed(2):null,cog:v&&len(v)>.3?Math.round(brg(v)):null,dev:sh?Math.round(sh.dev):null,lift:sh&&sh.lift!=null?Math.round(sh.lift):null,twd:w?Math.round(w.v):null,tack:TK.side,heel:(hp_=heelPitch())?Math.round(hp_.heel):live.inst&&live.inst.heel!=null&&now-live.inst.t<5000?Math.round(live.inst.heel):null,pitch:hp_?Math.round(hp_.pitch):null,comp:(c_=compassNow())!=null?Math.round(c_):null,mnt:S.mounted?1:0,...recInst(now)})}
 /* instrument and performance fields of a recorded point (null when not available) */
 function recInst(now){const I=live.inst&&now-live.inst.t<5000?live.inst:null,P=live.perf&&now-live.perf.t<5000?live.perf:null,r=(x,d)=>x==null||!isFinite(x)?null:+x.toFixed(d);
-  return{bsp:r(I&&I.bsp,2),aws:r(I&&I.aws,1),awa:r(I&&I.awa,0),tws:r(I&&I.tws,1),twa:r(I&&I.twa,0),hdg:r(I&&I.hdg,0),
+  return{bsp:r(I&&I.bsp,2),aws:r(I&&I.aws,1),awa:r(I&&I.awa,0),tws:r(I&&I.tws,1),twa:r(I&&I.twa,0),hdg:r(I&&I.hdg,0),rbsp:r(I&&I.raw&&I.raw.bsp,2),raws:r(I&&I.raw&&I.raw.aws,1),rawa:r(I&&I.raw&&I.raw.awa,1),
     perf:r(P&&P.pct,1),tbsp:r(P&&P.pol,2),src:I?I.src:P?P.src:null}}
 setInterval(recSaveDraft,30000);
 /* automatic recording: starts after 30 s above 2 kn, stops after 5 min below 0.8 kn (only if it started automatically). Not in simulation. */
@@ -745,7 +772,7 @@ function drawSess(o){const cv=$("sessCv"),dpr=window.devicePixelRatio||1,W_=cv.c
   for(let i=1;i<Q.length;i++){const f=(P[i].sog||0)/mx;g.strokeStyle="hsl("+Math.round(220-200*f)+",70%,50%)";g.beginPath();g.moveTo(...Pp(Q[i-1]));g.lineTo(...Pp(Q[i]));g.stroke()}
   o.ev.filter(e=>e.e==="halze").forEach(e=>{const k=P.findIndex(x=>x.t>=e.t);if(k<0)return;const [x,y]=Pp(Q[k]);g.fillStyle=css("--fg");g.beginPath();g.arc(x,y,3.5,0,7);g.fill()});
   g.fillStyle=css("--muted");g.font="11px "+css("--f-num");g.fillText("Krāsa: ātrums (zils lēni → sarkans ātri) · punkti: halzes",8,H-8)}
-function toCSV(o){const h="laiks_utc,lat,lon,sog_kn,cog_deg,novirze_no_halzes_deg,lift_deg,twd_deg,halze,sasverums_deg,garensvere_deg,kompass_deg,telefons_nostiprinats,bsp_kn,aws_kn,awa_deg,tws_kn,twa_deg,kurss_deg,sniegums_pct,polaras_bsp_kn,avots";return h+"\n"+o.pts.map(x=>[new Date(x.t).toISOString(),x.lat,x.lon,x.sog??"",x.cog??"",x.dev??"",x.lift??"",x.twd??"",x.tack,x.heel??"",x.pitch??"",x.comp??"",x.mnt??"",x.bsp??"",x.aws??"",x.awa??"",x.tws??"",x.twa??"",x.hdg??"",x.perf??"",x.tbsp??"",x.src??""].join(",")).join("\n")+"\n"}
+function toCSV(o){const h="laiks_utc,lat,lon,sog_kn,cog_deg,novirze_no_halzes_deg,lift_deg,twd_deg,halze,sasverums_deg,garensvere_deg,kompass_deg,telefons_nostiprinats,bsp_kn,aws_kn,awa_deg,tws_kn,twa_deg,kurss_deg,sniegums_pct,polaras_bsp_kn,avots,bsp_neapstr_kn,aws_neapstr_kn,awa_neapstr_deg";return h+"\n"+o.pts.map(x=>[new Date(x.t).toISOString(),x.lat,x.lon,x.sog??"",x.cog??"",x.dev??"",x.lift??"",x.twd??"",x.tack,x.heel??"",x.pitch??"",x.comp??"",x.mnt??"",x.bsp??"",x.aws??"",x.awa??"",x.tws??"",x.twa??"",x.hdg??"",x.perf??"",x.tbsp??"",x.src??"",x.rbsp??"",x.raws??"",x.rawa??""].join(",")).join("\n")+"\n"}
 function toGPX(o){const pt=o.pts.filter(x=>x.lat!=null).map(x=>'<trkpt lat="'+x.lat+'" lon="'+x.lon+'"><time>'+new Date(x.t).toISOString()+'</time>'+(x.sog!=null?'<extensions><speed>'+(x.sog*KN).toFixed(2)+'</speed>'+(x.cog!=null?'<course>'+x.cog+'</course>':'')+'</extensions>':'')+'</trkpt>').join("\n");
   return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Regates asistents" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>'+new Date(o.start).toISOString()+'</name><trkseg>\n'+pt+'\n</trkseg></trk>\n</gpx>\n'}
 async function exportFile(name,text,mime){const msg=$("expMsg");
@@ -769,8 +796,9 @@ function aisUpdate(mmsi,u){const a=live.ais[mmsi]||(live.ais[mmsi]={mmsi,name:""
   if(a.lat!=null){const last=a.hist[a.hist.length-1];if(!last||a.t-last.t>=5000){a.hist.push({lat:a.lat,lon:a.lon,t:a.t});if(a.hist.length>240)a.hist.shift()}}}
 let skWs=null,skSelf=null,skState="izslēgts",skRetry=null;
 /* own instruments (Signal K SI units: m/s, rad; angleApparent + = wind from starboard) */
-const SK_SELF=["navigation.speedThroughWater","environment.wind.speedApparent","environment.wind.angleApparent","environment.wind.speedTrue","environment.wind.angleTrueWater","navigation.headingTrue","navigation.headingMagnetic","navigation.magneticVariation","environment.depth.belowTransducer"],SKI={};
+const SK_SELF=["navigation.speedThroughWater","environment.wind.speedApparent","environment.wind.angleApparent","environment.wind.speedTrue","environment.wind.angleTrueWater","navigation.headingTrue","navigation.headingMagnetic","navigation.magneticVariation","environment.depth.belowTransducer","navigation.attitude"],SKI={};
 function skInst(ups){const t=Date.now();let fix=null;ups.forEach(up=>(up.values||[]).forEach(v=>{if(typeof v.value==="number"&&isFinite(v.value))SKI[v.path]={v:v.value,t};
+    else if(v.path==="navigation.attitude"&&v.value&&isFinite(v.value.roll))SKI["att.roll"]={v:v.value.roll,t};
     else if(v.path==="navigation.position"&&v.value&&isFinite(v.value.latitude)&&isFinite(v.value.longitude))fix={lat:v.value.latitude,lon:v.value.longitude}}));
   const g=p=>SKI[p]&&t-SKI[p].t<5000?SKI[p].v:null;
   {const d=g("environment.depth.belowTransducer");if(d!=null)depthUpdate(d,t)}
@@ -778,16 +806,28 @@ function skInst(ups){const t=Date.now();let fix=null;ups.forEach(up=>(up.values|
   if(fix&&!S.sim&&!(live.src==="gps"&&pos()&&t-pos().t<3000)){const c=g("navigation.courseOverGroundTrue");live.src="sk";live.err=null;live.acc=null;
     pushFix({t,lat:fix.lat,lon:fix.lon,spd:g("navigation.speedOverGround"),hdg:c!=null?c/D2R:null})}const stw=g("navigation.speedThroughWater"),aws=g("environment.wind.speedApparent"),awa=g("environment.wind.angleApparent");
   if(stw==null)return;let tws=null,twa=null,how;
+  const cw=calAW(stw,aws,awa,g("att.roll")),raw={bsp:stw/KN,aws:aws!=null?aws/KN:null,awa:awa!=null?awa/D2R:null};stw=cw.stw;aws=cw.aws;awa=cw.awa;
   /* preferred: true wind computed here from apparent wind + BSP, so it is always water-referenced even if the plotter uses SOG */
   if(aws!=null&&awa!=null){const x=aws*Math.sin(awa),y=aws*Math.cos(awa)-stw;tws=Math.hypot(x,y);twa=Math.atan2(x,y);how="AW+BSP"}
   else{tws=g("environment.wind.speedTrue");twa=g("environment.wind.angleTrueWater");how="TW"}
   const hT=g("navigation.headingTrue"),hM=g("navigation.headingMagnetic"),mv=g("navigation.magneticVariation");
   const hdg=hT!=null?hT/D2R:hM!=null?(hM+(mv||0))/D2R:null;
-  live.inst={bsp:stw/KN,tws:tws!=null?tws/KN:null,twa:twa!=null?twa/D2R:null,aws:aws!=null?aws/KN:null,awa:awa!=null?awa/D2R:null,hdg,t,src:"inst",how};windUpdate(live.inst);curUpdate(live.inst)}
+  live.inst={bsp:stw/KN,tws:tws!=null?tws/KN:null,twa:twa!=null?twa/D2R:null,aws:aws!=null?aws/KN:null,awa:awa!=null?awa/D2R:null,hdg,t,src:"inst",how,raw,heel:cw.heel};windUpdate(live.inst);curUpdate(live.inst)}
+/* ---------- instrument calibration (applied to raw Signal K values before true wind is computed) ----------
+   bspK: log factor · awsK: wind speed factor · awaOff: vane offset, ° (+ = to starboard) · heel: masthead vane heeled by φ sees the
+   athwartships component × cos φ → restore it · up: upwash, ° taken off |AWA| close-hauled, fading to 0 at 90° ·
+   mastH: sensor height above water → ORC wind is at 10 m: TWS10 = TWS·(10/h)^(1/7) */
+function CAL(){return Object.assign({bspK:1,awsK:1,awaOff:0,up:0,heel:true,mastH:0},S.cal||{})}
+function twsF(){const C=CAL();return(S.twsK||1)*(C.mastH>10.5?Math.pow(10/C.mastH,1/7):1)}
+function calAW(stw,aws,awa,roll){const C=CAL();stw=stw*C.bspK;const heel=roll!=null&&Math.abs(roll)<1.2?roll/D2R:null;if(aws==null||awa==null)return{stw,aws,awa,heel};
+  aws*=C.awsK;awa+=C.awaOff*D2R;
+  if(C.heel&&roll!=null&&Math.abs(roll)<.7){const sx=Math.sin(awa)/Math.cos(roll),cy=Math.cos(awa);aws*=Math.hypot(sx,cy);awa=Math.atan2(sx,cy)}
+  if(C.up){const a=Math.abs(awa)/D2R;if(a<90){const c=C.up*Math.min(1,(90-a)/60);awa=Math.sign(awa)*Math.max(0,a-c)*D2R}}
+  return{stw,aws,awa,heel}}
 /* instrument wind: TWD = heading + TWA (water-referenced); fast (~15 s) and long (~5 min) averages; TWS ~10 s */
 live.wind=null;
 function windUpdate(I){if(I.tws==null)return;const t=I.t,W=live.wind,dt=W?(t-W.t)/1000:0,f=tau=>W&&dt<10?1-Math.exp(-dt/tau):1;
-  const tws=I.tws*(S.twsK||1),u=I.hdg!=null&&I.twa!=null?vec(wrap360(I.hdg+I.twa),1):null;
+  const tws=I.tws*twsF(),u=I.hdg!=null&&I.twa!=null?vec(wrap360(I.hdg+I.twa),1):null;
   const mix=(o,n,k)=>o?{x:o.x+(n.x-o.x)*k,y:o.y+(n.y-o.y)*k}:n;
   live.wind={t,src:I.src,tws:W?W.tws+(tws-W.tws)*f(10):tws,uF:u?mix(W&&W.uF,u,f(15)):W&&W.uF,uL:u?mix(W&&W.uL,u,f(300)):W&&W.uL,since:W&&W.since||t}}
 live.cur=null;live.depth=null;let depthAlarmT=0;
@@ -1035,7 +1075,7 @@ $("bInstSave").onclick=()=>{S.c1=$("sC1").value;S.c2=$("sC2").value;S.cbar=$("sC
   const b=parseFloat(String($("sBow").value).replace(",","."));S.bow=isFinite(b)?Math.max(0,Math.min(15,b)):0;save();$("setMsg").textContent="Ekrāna iestatījumi saglabāti."};
 $("sCurAuto").onchange=e=>{S.curAuto=e.target.checked;save();renderMark()};
 $("sAutoRec").onchange=e=>{S.autoRec=e.target.checked;save()};
-function fillSettings(){renderRigTab();$("sAutoRec").checked=S.autoRec!==false;fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sDepthMin").value=S.depthMin==null?3:S.depthMin;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
+function fillSettings(){renderRigTab();$("sAutoRec").checked=S.autoRec!==false;fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sDepthMin").value=S.depthMin==null?3:S.depthMin;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);{const C=CAL();$("cBspK").value=dec(C.bspK,3);$("cAwsK").value=dec(C.awsK,3);$("cAwaOff").value=dec(C.awaOff,1);$("cUp").value=dec(C.up,1);$("cMastH").value=dec(C.mastH,1);$("cHeel").checked=C.heel!==false}$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
   $("sHorn").checked=S.horn;$("sBeep").checked=S.beep;$("sTwd").value=S.twd==null?"":Math.round(S.twd);$("sTwdSrc").value=S.twdSrc;$("sSim").checked=S.sim;
   llSet("cb",S.cb);llSet("pin",S.pin)}
 $("sType").onchange=e=>{S.seq.type=e.target.value;save();idleLabels()};
@@ -1046,6 +1086,49 @@ $("sHorn").onchange=e=>{S.horn=e.target.checked;save()};
 $("sBeep").onchange=e=>{S.beep=e.target.checked;save()};
 $("sTwdSrc").onchange=e=>{S.twdSrc=e.target.value;save()};
 $("sLay").onchange=e=>{S.laySrc=e.target.value;save();renderMark()};
+$("bCal").onclick=()=>{const g=(id,d,lo,hi)=>{const v=parseFloat(String($(id).value).replace(",","."));return isFinite(v)?Math.max(lo,Math.min(hi,v)):d},C=CAL();
+  S.cal={bspK:g("cBspK",C.bspK,.7,1.3),awsK:g("cAwsK",C.awsK,.7,1.3),awaOff:g("cAwaOff",C.awaOff,-15,15),up:g("cUp",C.up,0,10),mastH:g("cMastH",C.mastH,0,40),heel:$("cHeel").checked};save();fillSettings();$("setMsg").textContent="Kalibrācija saglabāta."};
+function calLiveTxt(){const I=live.inst;if(!I||Date.now()-I.t>5000||!I.raw)return"Nav instrumentu datu (Signal K).";const r=I.raw,f=(a,b,d,u)=>a==null?"–":dec(a,d)+(b!=null&&Math.abs(b-a)>Math.pow(10,-d)/2?" → "+dec(b,d):"")+u;
+  return"BSP "+f(r.bsp,I.bsp,2," kn")+" · AWS "+f(r.aws,I.aws,1," kn")+" · AWA "+f(r.awa,I.awa,0,"°")+(I.heel!=null?" · sasvere "+dec(I.heel,0)+"°":"")+" · TWS "+(I.tws!=null?dec(I.tws*twsF(),1):"–")+" kn, TWA "+(I.twa!=null?Math.round(I.twa):"–")+"°"}
+/* ---------- analysis of recordings: own polars vs ORC and calibration check ---------- */
+function anaPts(o){const out=[];for(const x of o.pts||[]){if(x.src!=="inst"||x.hdg==null)continue;let bsp=x.bsp,tws=x.tws,twa=x.twa,awa=x.awa,aws=x.aws;
+    if(x.rbsp!=null&&x.raws!=null&&x.rawa!=null){const c=calAW(x.rbsp*KN,x.raws*KN,x.rawa*D2R,x.heel!=null?x.heel*D2R:null),X=c.aws*Math.sin(c.awa),Y=c.aws*Math.cos(c.awa)-c.stw;
+      bsp=c.stw/KN;tws=Math.hypot(X,Y)/KN;twa=Math.atan2(X,Y)/D2R;awa=c.awa/D2R;aws=c.aws/KN}
+    if(bsp==null||tws==null||twa==null)continue;out.push({t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog})}
+  /* steady: heading within ±8° over ±10 s, no gaps */
+  return out.filter((p,i)=>{if(!(p.bsp>1))return false;let n=0;for(let j=i-1;j>=0&&p.t-out[j].t<=10000;j--){if(Math.abs(diff(out[j].hdg,p.hdg))>8)return false;n++}
+    for(let j=i+1;j<out.length&&out[j].t-p.t<=10000;j++){if(Math.abs(diff(out[j].hdg,p.hdg))>8)return false;n++}return n>=12})}
+const sgd=(v,d)=>(v>=0?"+":"−")+dec(Math.abs(v),d),pctl=(a,q)=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(q*(b.length-1)+.5))]};
+async function ownPolar(){const P=fullP(),all=(await dbAll()).flatMap(anaPts);
+  const rows=[{k:"beat",l:"Kreisē (VMG)"},...P.twa.map(a=>({k:a,l:a+"°"})),{k:"run",l:"Pa vējam (VMG)"}],cell={};
+  const tb=tws=>{let b=0;P.tws.forEach((w,i)=>{if(Math.abs(tws-w)<Math.abs(tws-P.tws[b]))b=i});return Math.abs(tws-P.tws[b])<=(P.tws[b]>=20?2:1)?b:-1};
+  const ab=a=>{let b=0;P.twa.forEach((w,i)=>{if(Math.abs(a-w)<Math.abs(a-P.twa[b]))b=i});return Math.abs(a-P.twa[b])<=6?P.twa[b]:null};
+  const add=(r,c,v)=>{const k=r+"|"+c;(cell[k]=cell[k]||[]).push(v)};
+  for(const p of all){const c=tb(p.tws);if(c<0)continue;const a=Math.abs(p.twa),bt=target(p.tws),rt=runTarget(p.tws);
+    if(a<=bt.ang+8)add("beat",c,p.bsp*Math.cos(a*D2R)/bt.vmg*100);
+    if(a>=rt.ang-10)add("run",c,p.bsp*Math.abs(Math.cos(a*D2R))/rt.vmg*100);
+    const r=ab(a);if(r!=null)add(r,c,p.bsp/speedAt(a,p.tws)*100)}
+  const col=v=>v>=100?"var(--good)":v>=95?"var(--warn)":"var(--bad)";let worst=[];
+  $("ownPol").innerHTML="<tr><th>TWA \\ TWS</th>"+P.tws.map(w=>"<th>"+w+"</th>").join("")+"</tr>"+rows.map(r=>"<tr><td>"+r.l+"</td>"+P.tws.map((w,c)=>{const v=cell[r.k+"|"+c];
+      if(!v||v.length<30)return"<td>"+(v?"<small>("+v.length+")</small>":"")+"</td>";const q=pctl(v,.9);worst.push({l:r.l,w,q,n:v.length});
+      return'<td style="color:'+col(q)+'"><b>'+Math.round(q)+'</b> <small>('+v.length+')</small></td>'}).join("")+"</tr>").join("");
+  worst.sort((a,b)=>a.q-b.q);
+  $("ownPolNote").textContent=all.length?all.length+" vienmērīgi punkti. "+(worst.length?"Lielākais iztrūkums: "+worst.slice(0,3).map(x=>x.l+" pie "+x.w+" kn — "+Math.round(x.q)+" %").join("; ")+".":"Vēl nav šūnu ar ≥ 30 punktiem."):"Nav braucienu ar B&G instrumentu datiem."}
+async function calCheck(){const segs=[];for(const o of await dbAll()){const pts=anaPts(o).filter(p=>Math.abs(p.twa)<60&&p.awa!=null);let cur=null;
+    for(const p of pts){const sd=p.twa>=0?1:-1;if(!cur||cur.sd!==sd||p.t-cur.t1>5000){if(cur)segs.push(cur);cur={sd,t0:p.t,t1:p.t,pts:[]}}cur.t1=p.t;cur.pts.push(p)}if(cur)segs.push(cur)}
+  const S2=segs.filter(g=>g.t1-g.t0>=45000).map(g=>{const m=f=>g.pts.reduce((a,p)=>a+f(p),0)/g.pts.length,ux=m(p=>Math.sin((p.hdg+p.twa)*D2R)),uy=m(p=>Math.cos((p.hdg+p.twa)*D2R));
+    return{sd:g.sd,t0:g.t0,t1:g.t1,aws:m(p=>p.aws||0),bsp:m(p=>p.bsp),awa:m(p=>Math.abs(p.awa)),twa:m(p=>Math.abs(p.twa)),tws:m(p=>p.tws),twd:wrap360(Math.atan2(ux,uy)/D2R)}});
+  const pr=[];for(let i=1;i<S2.length;i++){const a=S2[i-1],b=S2[i];if(a.sd!==b.sd&&b.t0-a.t1<300000){const s=a.sd>0?a:b,p=a.sd>0?b:a;const tw=(A,W,B)=>Math.atan2(W*Math.sin(A*D2R),W*Math.cos(A*D2R)-B)/D2R,g=(s.aws&&s.bsp)?tw(s.awa+.5,s.aws,s.bsp)-tw(s.awa-.5,s.aws,s.bsp):0;
+      pr.push({awa:(s.awa-p.awa)/2,twd:diff(s.twd,p.twd)/2,tws:s.tws-p.tws,k:g>.2?1/g:(s.awa+p.awa)/(s.twa+p.twa)})}}
+  const sp=(await dbAll()).flatMap(anaPts).filter(p=>p.sog!=null&&p.bsp>2).map(p=>p.sog/p.bsp),C=CAL(),mean=f=>pr.reduce((a,x)=>a+f(x),0)/pr.length;
+  let h='<p class="note">Halžu pāri augšvējā: '+pr.length+(pr.length<2?" — vajag vismaz 2 (posmi ≥ 45 s, starp tiem ≤ 5 min).":"")+'</p>';
+  if(pr.length>=2){const e=mean(x=>x.awa),d=mean(x=>x.twd),k=mean(x=>x.k),dT=mean(x=>x.tws);
+    h+='<div class="grid"><div><b>AWA asimetrija</b><br>'+sgd(e,1)+'°'+(Math.abs(e)<.3?" — simetriski":" (labā halze "+(e>0?"platāka":"šaurāka")+")")+'<br>Ieteikums: AWA nobīde '+sgd(C.awaOff-e,1)+'°</div>'
+      +'<div><b>TWD lēciens halzē</b><br>'+sgd(d,1)+'° (pusē)<br>Ieteikums: upwash '+dec(Math.max(0,C.up+d*k),1)+'°</div>'
+      +'<div><b>TWS starpība</b><br>labā − kreisā '+sgd(dT,1)+' kn'+(Math.abs(dT)>.8?"<br>pārbaudi sasvēruma korekciju":"")+'</div></div>'}
+  if(sp.length>=60){const r=pctl(sp,.5);h+='<p class="note">SOG/BSP mediāna '+dec(r,3)+' no '+sp.length+' punktiem → BSP koeficients ≈ '+dec(C.bspK*r,3)+' (ja straume bija maza vai braucieni dažādos virzienos).</p>'}
+  $("calChk").innerHTML=h}
+$("bOwnPol").onclick=ownPolar;$("bCalChk").onclick=calCheck;
 $("bOrc").onclick=()=>{const g=(id,d)=>{const v=parseFloat(String($(id).value).replace(",","."));return isFinite(v)?v:d};
   S.tws=Math.max(0,g("sTws",S.tws));S.leeway=g("sLee",S.leeway);S.twsK=Math.max(.7,Math.min(1.3,g("sTwsK",S.twsK||1)));S.curSet=wrap360(g("sCurSet",S.curSet));S.curKn=Math.max(0,g("sCurKn",S.curKn));S.polar.name=$("sPolName").value;save();renderMark();$("setMsg").textContent="ORC iestatījumi saglabāti."};
 $("bPaste").onclick=()=>{const r=parsePolar($("sPaste").value);if(r.err){$("setMsg").textContent=r.err;return}
@@ -1169,7 +1252,7 @@ function compMetrics(mmsi){const a=live.ais[mmsi],me=pos(),v=velocity(),W0=twd()
 live.inst=null;live.perf=null;
 const PSRC={inst:"B&G",sim:"SIM",gps:"GPS − straume ≈"};
 function perfSample(){const I=live.inst&&Date.now()-live.inst.t<5000&&live.inst.bsp!=null&&live.inst.tws!=null&&live.inst.twa!=null?live.inst:null;let bsp,tws,twa,src;
-  if(I){bsp=I.bsp;tws=I.tws*(S.twsK||1);twa=I.twa;src=I.src}
+  if(I){bsp=I.bsp;tws=I.tws*twsF();twa=I.twa;src=I.src}
   else{const v=velocity(),w=twd();if(!v||!w)return null;const c=curVec(),Vw={x:v.x-c.x,y:v.y-c.y};bsp=len(Vw)/KN;twa=diff(w.v,brg(Vw));tws=S.tws;src="gps"}
   if(!(bsp>.5)||!(tws>0))return null;
   const a=Math.abs(twa),pol=speedAt(a,tws),bt=target(tws),rt=runTarget(tws),up=a<90,tg=up?bt:rt,reach=a>bt.ang+12&&a<rt.ang-12;
@@ -1393,7 +1476,7 @@ function rigText(b){const t=RIGF.filter(([k])=>b[k]).map(([k,l])=>l.toLowerCase(
 function renderRigTab(){const R=S.rig||[];$("rigTab").innerHTML=R.map((b,i)=>'<details class="rigb"><summary>'+rigName(b)+' · mērķa sasvērums '+b.heel+'°'+(rigText(b)?' · '+esc(rigText(b)):'')+'</summary><div class="tgrid"><label>Mērķa sasvērums, °<input data-rig="'+i+'" data-k="heel" inputmode="numeric" value="'+b.heel+'"></label>'+RIGF.map(([k,l])=>'<label>'+l+'<input data-rig="'+i+'" data-k="'+k+'" value="'+esc(b[k]||"")+'"></label>').join("")+'</div></details>').join("")}
 $("rigTab").addEventListener("change",e=>{const t=e.target;if(t.dataset.rig==null)return;const b=S.rig[+t.dataset.rig];if(t.dataset.k==="heel"){const v=parseFloat(String(t.value).replace(",","."));b.heel=isFinite(v)?Math.max(0,Math.min(40,v)):b.heel}else b[t.dataset.k]=t.value.trim();save();const d=t.closest("details");d.querySelector("summary").textContent=rigName(b)+" · mērķa sasvērums "+b.heel+"°"+(rigText(b)?" · "+rigText(b):"")});
 /* heel: phone sensor when mounted; in simulation a synthetic value so the view can be tried */
-function heelNow(){const h=heelPitch();if(h)return h.heel;if(live.src==="sim"){const t=Date.now()/1000,tw=TWS()||10;return Math.min(26,tw*1.8)+2.5*Math.sin(t/6)+1.2*Math.sin(t/1.7)}return null}
+function heelNow(){const I=live.inst;if(I&&I.heel!=null&&Date.now()-I.t<5000)return Math.abs(I.heel);const h=heelPitch();if(h)return h.heel;if(live.src==="sim"){const t=Date.now()/1000,tw=TWS()||10;return Math.min(26,tw*1.8)+2.5*Math.sin(t/6)+1.2*Math.sin(t/1.7)}return null}
 function bspNow(){const I=live.inst&&Date.now()-live.inst.t<5000?live.inst:null;if(I&&I.bsp!=null)return I.bsp;const v=velocity();return v?len(v)/KN:null}
 const trimHist=[];
 setInterval(()=>{const t=Date.now(),P=live.perf,I=live.inst&&t-live.inst.t<5000?live.inst:null;trimHist.push({t,bsp:bspNow(),perf:P?P.pct:null,heel:heelNow(),tws:liveWind()?TWS():null,twa:twaNow()});while(trimHist.length&&trimHist[0].t<t-120000)trimHist.shift()},1000);
@@ -1773,10 +1856,10 @@ $("bZero").onclick=async()=>{if(!S.mounted){$("mountStat").textContent="Vispirms
     S.zero={s:sg,h:asinD(d.x),p:asinD(d.x*A.f.x+d.y*A.f.y+d.z*A.f.z),ori:S.mountOri||"vert",t:Date.now()};save();endTone(true);addLog("Sasvēruma nulle iestatīta");$("mountStat").textContent=mountStatus()},700)};
 $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$("mountStat").textContent="Kompasa dati nav pieejami (telefons nav atzīmēts kā nostiprināts vai nav atļaujas).";return}
   if(!v||len(v)<1.5){$("mountStat").textContent="Kalibrē braucot taisni ar vismaz 3 mezgliem, bez straumes.";return}S.compOff=diff(brg(v),SEN.hdgRaw);save();endTone(true);addLog("Kompass kalibrēts pret GPS kursu");$("mountStat").textContent=mountStatus()};
-setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
+setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.5";let updInfo=null;
+const APP_VER="2026-12-03.6";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
