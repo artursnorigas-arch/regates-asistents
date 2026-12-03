@@ -169,10 +169,12 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
     <div class="inst" id="inst">
       <div class="gpswarn" id="gpsWarn" hidden>GPS NAV — rādījumi nav aktuāli</div>
       <div class="inav" id="inav">
-        <button data-s="0" aria-current="true">Starts</button><button data-s="1">Stūre</button><button data-s="2">Ātrums</button><button data-s="3">Zīme</button><button data-s="4">Savs</button><span class="irec" id="irec" hidden>●<span id="recTxt">0:00</span></span><button class="fullbtn" id="bFull" aria-label="Pilnekrāna sacensību režīms">⤢</button>
+        <button data-s="0" aria-current="true">Starts</button><button data-s="1">Stūre</button><button data-s="5">Vējš</button><button data-s="2">Ātrums</button><button data-s="3">Zīme</button><button data-s="4">Savs</button><span class="irec" id="irec" hidden>●<span id="recTxt">0:00</span></span><button class="fullbtn" id="bFull" aria-label="Pilnekrāna sacensību režīms">⤢</button>
       </div>
       <div class="steer" id="steer" hidden><canvas id="steerCv" aria-label="Stūrēšanas kompass: kurss, vējš, laylines un zīme"></canvas>
         <div class="sbot"><div class="sb1"><span class="il" id="sSpdL">SOG, kn</span><span class="sv" id="sSpd">–</span></div><div class="sb3"><span class="il">TWA</span><span class="sv2" id="sTwa">–</span><span class="il" id="sTwaT">–</span></div><div class="sb2"><span class="il" id="sTgtL">Mērķis</span><span class="sv2" id="sTgt">–</span><span class="il" id="sPerf">–</span></div></div></div>
+      <div class="steer" id="wind" hidden><canvas id="windCv" aria-label="Vēja virziena grafiks: TWD un TWS pēdējās minūtēs"></canvas>
+        <div class="sbot"><div class="sb1"><span class="il">TWD</span><span class="sv2" id="wTwd">–</span><span class="il" id="wTwdL">–</span></div><div class="sb3"><span class="il">Tendence</span><span class="sv2" id="wTr">–</span><span class="il" id="wTrL">–</span></div><div class="sb2"><span class="il">TWS, kn</span><span class="sv2" id="wTws">–</span><span class="il" id="wTwsL">–</span></div></div></div>
       <div class="cell"><span class="il" id="iL1">–</span><span class="iv" id="iV1">–</span></div>
       <div class="cell"><span class="il" id="iL2">–</span><span class="iv" id="iV2">–</span></div>
       <div class="ibar"><div class="il ibl"><span id="iBL">–</span><span id="iBR"></span></div><div class="segs" id="segs"></div><div class="ticks" id="ticks"></div><div class="ends" id="ends"></div></div>
@@ -446,6 +448,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
         <label>Pielāgots: apakšā<select id="sC2"></select></label>
         <label>Pielāgots: josla<select id="sCB"><option value="pace">Starta temps</option><option value="line">Līdz līnijai</option><option value="shift">Vēja maiņa</option><option value="perf">Sniegums</option><option value="twa">TWA pret mērķi</option></select></label>
       </div>
+      <label>Vēja grafika periods<select id="sWinWin"><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
       <label>Telefona attālums līdz priekšgalam, m<input id="sBow" inputmode="decimal"></label>
       <button id="bInstSave">Saglabāt</button>
     </div>
@@ -973,8 +976,8 @@ function polTable(){const P=S.polar,t=$("polTbl");const row=(h,a,f)=>"<tr><td>"+
   t.innerHTML=h;$("polNote").textContent=(fullP()===P?"Pilna polāru tabula — rēķina augšvēju, sānvēju un pa vējam. ":"Uzmanību: šai jahtai ielasītas tikai augšvēja rindas — sānvējam un pa vējam izmanto Gabriel datus. ")+"Starp TWS un TWA vērtībām interpolē lineāri. Straume „uz” — virziens, uz kuru tā plūst."}
 function fillInstSettings(){const opts=Object.entries(METRICS).map(([k,m])=>'<option value="'+k+'">'+m.l+'</option>').join("");
   if(!$("sC1").options.length){$("sC1").innerHTML=opts;$("sC2").innerHTML=opts}
-  $("sMount").checked=!!S.mounted;$("sMountOri").value=S.mountOri||"vert";$("sC1").value=S.c1;$("sC2").value=S.c2;$("sCB").value=S.cbar;$("sDay").checked=!!S.day;$("sBow").value=S.bow||0}
-$("bInstSave").onclick=()=>{S.c1=$("sC1").value;S.c2=$("sC2").value;S.cbar=$("sCB").value;S.day=$("sDay").checked;
+  $("sMount").checked=!!S.mounted;$("sMountOri").value=S.mountOri||"vert";$("sC1").value=S.c1;$("sC2").value=S.c2;$("sCB").value=S.cbar;$("sWinWin").value=String(S.windWin||20);$("sDay").checked=!!S.day;$("sBow").value=S.bow||0}
+$("bInstSave").onclick=()=>{S.c1=$("sC1").value;S.c2=$("sC2").value;S.cbar=$("sCB").value;S.windWin=+$("sWinWin").value||20;S.day=$("sDay").checked;
   const b=parseFloat(String($("sBow").value).replace(",","."));S.bow=isFinite(b)?Math.max(0,Math.min(15,b)):0;save();$("setMsg").textContent="Ekrāna iestatījumi saglabāti."};
 $("sCurAuto").onchange=e=>{S.curAuto=e.target.checked;save();renderMark()};
 function fillSettings(){fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sDepthMin").value=S.depthMin==null?3:S.depthMin;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
@@ -1231,6 +1234,8 @@ const METRICS={
   twa:{l:"Vēja leņķis TWA",f:()=>{const v=velocity(),w=twd();if(!v||len(v)<.3||!w)return{t:"–"};const t=diff(w.v,brg(v));return{t:Math.round(Math.abs(t))+"°"+(t>=0?"L":"K"),c:t>=0?"grn":"red"}}},
   elapsed:{l:"Laiks distancē",f:()=>({t:hms(elapsed())})},
   tbsp:{l:"Mērķa BSP, kn",f:()=>({t:dec(target(TWS()).bsp,1)})},
+  wtrend:{l:"Vēja tendence",f:()=>{const T=windTrend();return{t:!T.ok?"–":T.kind==="pers"?(T.drift>0?"+":"−")+Math.abs(Math.round(T.drift))+"°/10′":T.kind==="stab"?"stabils":"±"+Math.round(T.amp)+"°"}}},
+  wphase:{l:"Pacelta halze",f:()=>{const T=windTrend();if(!T.ok||T.ph===0)return{t:"–"};return{t:(T.ph>0?"L ":"K ")+Math.abs(Math.round(T.cur))+"°",c:T.ph>0?"grn":"red"}}},
   shift:{l:"Vēja maiņa",lf:()=>{const t=tackShift();return t&&t.lift==null&&!(has("orc")&&has("course")&&markCalc&&markCalc.type)?"Novirze no halzes kursa":"Vēja maiņa"},f:()=>{const s=shiftNow();return{t:s==null?"–":(s>0?"+":"")+Math.round(s)+"°",c:s==null||Math.abs(s)<2?"":s>0?"grn":"red"}}}};
 function favNow(){if(!S.cb||!S.pin)return null;const C=xy(S.cb,S.pin),L=len(C);if(L<30)return{len:L,short:true};const n={x:-C.y/L,y:C.x/L},w=twd();
   if(!w)return{len:L};const up=vec(w.v,1);if(dot(n,up)<0.2)return{len:L,bad:true};return{len:L,adv:dot(C,up),bias:Math.abs(diff(brg(n),w.v))}}
@@ -1257,16 +1262,19 @@ const SCREENS=[
   {name:"Stūre",steer:true},
   {name:"Ātrums",a:()=>has("orc")?"perf":"sog",b:()=>has("orc")?"bsp":"elapsed",bar:()=>has("orc")?"twa":"shift"},
   {name:"Zīme",pro:"course",a:()=>markCalc&&markCalc.direct?"tot":"lay",b:()=>markCalc&&markCalc.direct?"rems":"sail",bar:()=>"perf"},
-  {name:"Pielāgots",a:()=>S.c1,b:()=>S.c2,bar:()=>S.cbar}];
+  {name:"Pielāgots",a:()=>S.c1,b:()=>S.c2,bar:()=>S.cbar},
+  {name:"Vējš",wind:true}];
+const SCR_ORDER=[0,1,5,2,3,4];
+function swipeScreen(dir){const n=SCR_ORDER.length;let i=SCR_ORDER.indexOf(S.scr);if(i<0)i=0;let nx=SCR_ORDER[(i+dir+n)%n];if(nx===3&&(!S.order.length||!has("course")))nx=SCR_ORDER[(i+2*dir+2*n)%n];setScreen(nx)}
 (function(){const g=$("segs");for(let i=0;i<21;i++){const e=document.createElement("i");if(i===10)e.className="c";g.appendChild(e)}})();
-function setScreen(i){const n=SCREENS.length;i=(i+n)%n;if(i===3&&(!S.order.length||!has("course")))i=S.scr<3?4:2;S.scr=i;save();document.querySelectorAll("#inav button[data-s]").forEach(b=>b.setAttribute("aria-current",String(+b.dataset.s===S.scr)));renderInst()}
+function setScreen(i){const n=SCREENS.length;i=(i+n)%n;if(i===3&&(!S.order.length||!has("course")))i=S.scr<3||S.scr===5?4:2;S.scr=i;save();document.querySelectorAll("#inav button[data-s]").forEach(b=>b.setAttribute("aria-current",String(+b.dataset.s===S.scr)));renderInst()}
 document.querySelectorAll("#inav button[data-s]").forEach(b=>b.addEventListener("click",()=>setScreen(+b.dataset.s)));
 function applyFull(){document.body.classList.toggle("full",!!S.full);$("bFull").textContent=S.full?"⤡":"⤢";$("bFull").setAttribute("aria-label",S.full?"Iziet no pilnekrāna":"Pilnekrāna sacensību režīms");
   if(S.full){const t=document.querySelector('nav.tabs button[data-p="p-inst"]');if(t&&$("p-inst").hidden)t.click()}}
 $("bFull").onclick=()=>{S.full=!S.full;save();applyFull()};
 let swiped=0;
 (function(){let x0=null,y0=null;const el=$("inst");el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-  el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){setScreen(S.scr+(dx<0?1:-1));swiped=Date.now()}x0=null},{passive:true})})();
+  el.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){swipeScreen(dx<0?1:-1);swiped=Date.now()}x0=null},{passive:true})})();
 $("iPin").onclick=()=>$("bPin").click();
 $("iRC").onclick=()=>$("bCB").click();
 let gunHold=null,gunHeld=false;
@@ -1295,10 +1303,11 @@ $("shFull").onclick=()=>{S.full=!S.full;save();applyFull();sheetRender();sheetKe
 $("shDay").onclick=()=>{S.day=!S.day;save();$("sDay").checked=S.day;renderInst();sheetRender();sheetKeep()};
 let autoDone=0;
 function renderInst(){if($("p-inst").hidden)return;document.querySelector('#inav button[data-s="3"]').hidden=!S.order.length||!has("course");if(S.scr===3&&(!S.order.length||!has("course")))S.scr=2;const sc=SCREENS[S.scr]||SCREENS[0];$("inst").classList.toggle("day",!!S.day);
-  const st=!!sc.steer;$("steer").hidden=!st;document.querySelectorAll("#inst .cell, #inst .ibar").forEach(e=>e.hidden=st);
+  const st=!!sc.steer,wd=!!sc.wind;$("steer").hidden=!st;$("wind").hidden=!wd;document.querySelectorAll("#inst .cell, #inst .ibar").forEach(e=>e.hidden=st||wd);
   $("irec").hidden=!REC.on;$("iHint").hidden=!!S.hintSeen;if(REC.on)$("recTxt").textContent=hms(Date.now()-REC.start);if(!$("sheet").hidden)sheetRender();
   if(sc.pro&&!has(sc.pro)){$("ibtns").hidden=true;$("startExtras").hidden=true;$("iL1").textContent="Funkcija izslēgta";$("iV1").textContent="IZSL.";$("iV1").className="iv amb";$("iV1").style.fontSize="";$("iL2").textContent="Ieslēdz iestatījumos";$("iV2").textContent="–";$("iV2").className="iv";$("iBL").textContent="";$("ends").innerHTML="";$("ticks").innerHTML="";$("ticks").dataset.h="";return}
   if(st){$("ibtns").hidden=true;$("startExtras").hidden=true;drawSteer();return}
+  if(wd){$("ibtns").hidden=true;$("startExtras").hidden=true;drawWind();return}
   const val=k=>typeof k==="function"?k():k;
   [[val(sc.a),"iL1","iV1"],[val(sc.b),"iL2","iV2"]].forEach(([k,l,v])=>{const M=METRICS[k]||METRICS.sog,r=M.f();$(l).textContent=M.lf?M.lf():M.l;const e=$(v);e.textContent=r.t;e.className="iv"+(r.c?" "+r.c:"");const L=String(r.t).length;e.style.fontSize=L>5?"min("+(27*5/L).toFixed(1)+"vw,15dvh,170px)":""});
   const B=(BARS[val(sc.bar)]||BARS.shift).f();$("iBL").textContent=B.l;$("ends").innerHTML="<span>"+(B.lt||"")+"</span><span>"+(B.rt||"")+"</span>";{const th=B.ticks?B.ticks.map(t=>'<span style="left:'+((10+t/B.step+.5)/21*100).toFixed(2)+'%">'+(t>0?"+":t<0?"−":"")+Math.abs(t)+"</span>").join(""):"";const T=$("ticks");if(T.dataset.h!==th){T.innerHTML=th;T.dataset.h=th}}
@@ -1398,6 +1407,81 @@ function drawSteer(){const cv=$("steerCv"),dpr=window.devicePixelRatio||1,Wc=cv.
     else if(t){$("sTgt").textContent=(t.dev>0?"+":"")+Math.round(t.dev)+"°";$("sTgt").style.color="";$("sPerf").textContent="novirze";$("sPerf").style.color=""}}}
 setInterval(()=>{const w=twd();if(w){twdHist.push(w.v);if(twdHist.length>120)twdHist.shift()}},5000);
 
+/* ---------- wind direction log (5 s, 60 min, kept across reloads), trend and graph ---------- */
+const WLOG_KEY="ra_wind";let windLog=[];
+try{const a=JSON.parse(localStorage.getItem(WLOG_KEY)||"[]"),c=Date.now()-3600000;windLog=Array.isArray(a)?a.filter(x=>x&&x.t>c&&isFinite(x.d)):[]}catch(e){}
+setInterval(()=>{const w=twd();if(!w||w.src==="manuāli")return;const t=Date.now(),L=liveWind();
+  windLog.push({t,d:Math.round(w.v*10)/10,s:L?Math.round(L.tws*10)/10:null});
+  const c=t-3600000;while(windLog.length&&windLog[0].t<c)windLog.shift();
+  if(windLog.length%6===0)try{localStorage.setItem(WLOG_KEY,JSON.stringify(windLog))}catch(e){}},5000);
+/* trend over the chosen window: linear drift (persistent shift) + oscillation around it.
+   Signs: + = veer (clockwise, wind more from the right) = starboard tack (labā halze) lifted. */
+let wtCache={t:0,v:null};
+function windTrend(){const now=Date.now();if(wtCache.v&&now-wtCache.t<2000)return wtCache.v;
+  const winM=S.windWin||20,P=windLog.filter(x=>x.t>=now-winM*60000),r={ok:false,n:P.length,winM};
+  if(P.length<36||now-P[P.length-1].t>30000){r.need=Math.max(1,Math.ceil((36-P.length)*5/60));wtCache={t:now,v:r};return r}
+  const ref=brg(P.reduce((a,x)=>add(a,vec(x.d,1)),{x:0,y:0})),X=P.map(x=>(x.t-now)/60000),Y=P.map(x=>diff(x.d,ref)),n=P.length;
+  const mx=X.reduce((a,b)=>a+b,0)/n,my=Y.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(X[i]-mx)*(Y[i]-my);sxx+=(X[i]-mx)**2}
+  const b=sxx?sxy/sxx:0,a=my-b*mx,R=Y.map((y,i)=>y-(a+b*X[i])),Rs=R.map((_,i)=>{let s=0,k=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++){s+=R[j];k++}return s/k});
+  const so=Rs.slice().sort((p,q)=>p-q),q=f=>so[Math.min(n-1,Math.max(0,Math.round(f*(n-1))))],amp=(q(.9)-q(.1))/2,span=-X[0],h=Math.max(1,amp*.35);
+  let sg=0;const cr=[];for(let i=0;i<n;i++){const v=Rs[i];if(v>h&&sg!==1){if(sg)cr.push(X[i]);sg=1}else if(v<-h&&sg!==-1){if(sg)cr.push(X[i]);sg=-1}}
+  const period=cr.length>=2?2*(cr[cr.length-1]-cr[0])/(cr.length-1):null;
+  const cur=Rs.slice(-6).reduce((p,c)=>p+c,0)/Math.min(6,n),ph=cur>h?1:cur<-h?-1:0;
+  let next=null;if(period&&cr.length&&ph!==0){const since=-cr[cr.length-1];next=period/2-since;if(next<-.5)next=null}
+  const drift=b*10,tot=b*span,kind=amp<3&&Math.abs(tot)<4?"stab":Math.abs(tot)>=Math.max(5,2*amp)?"pers":"osc";
+  const S2=P.filter(x=>x.s!=null);let twsM=null,twsD=null;
+  if(S2.length>10){const sx=S2.map(x=>(x.t-now)/60000),sy=S2.map(x=>x.s),m=S2.length,ax=sx.reduce((p,c)=>p+c,0)/m,ay=sy.reduce((p,c)=>p+c,0)/m;let u=0,w=0;for(let i=0;i<m;i++){u+=(sx[i]-ax)*(sy[i]-ay);w+=(sx[i]-ax)**2}twsM=ay;twsD=w?u/w*10:0}
+  Object.assign(r,{ok:true,ref,a,b,drift,tot,amp,period,cur,ph,next,kind,span,mean:wrap360(ref+my),now:wrap360(ref+Y[n-1]),twsM,twsD,h});
+  wtCache={t:now,v:r};return r}
+function windHint(T){if(!T.ok)return{t:"Vēja dati uzkrājas… vēl ~"+T.need+" min",c:"mut"};
+  if(T.kind==="pers")return{t:"Vējš griežas pa "+(T.drift>0?"labi":"kreisi")+" → izdevīga "+(T.drift>0?"labā":"kreisā")+" puse",c:T.drift>0?"grn":"red"};
+  if(T.ph===0)return{t:"Vējš pie vidējā",c:"fg"};
+  return{t:(T.ph>0?"Labā":"Kreisā")+" halze pacelta "+(T.cur>0?"+":"−")+Math.abs(Math.round(T.cur))+"°",c:T.ph>0?"grn":"red"}}
+function drawWind(){const T=windTrend(),cv=$("windCv"),dpr=window.devicePixelRatio||1,Wc=cv.clientWidth,Hc=cv.clientHeight;
+  const L=liveWind(),wn=twd();
+  $("wTwd").textContent=wn?deg(wn.v):"–";$("wTwdL").textContent=T.ok?"vid. "+deg(T.mean):wn?wn.src:"–";
+  $("wTr").textContent=!T.ok?"–":T.kind==="pers"?(T.drift>0?"+":"−")+Math.abs(Math.round(T.drift))+"°":T.kind==="stab"?"stabils":"±"+Math.round(T.amp)+"°";
+  $("wTrL").textContent=!T.ok?"pēc ~"+T.need+" min":T.kind==="pers"?"pastāvīga, uz 10 min":T.kind==="stab"?"±"+Math.round(T.amp)+"°":(T.period?"~"+dec(T.period,T.period<3?1:0)+" min":"svārstīgs")+(Math.abs(T.drift)>=2?" · "+(T.drift>0?"+":"−")+Math.abs(Math.round(T.drift))+"°/10′":"");
+  $("wTws").textContent=L?dec(L.tws,1):"–";$("wTwsL").textContent=T.ok&&T.twsD!=null?(Math.abs(T.twsD)<.3?"→ stabils":(T.twsD>0?"↑ +":"↓ −")+dec(Math.abs(T.twsD),1)+"/10′"):"–";
+  if(!Wc||!Hc)return;cv.width=Wc*dpr;cv.height=Hc*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wc,Hc);
+  const cs=getComputedStyle($("inst")),C=n=>cs.getPropertyValue(n).trim(),FG=C("--i-fg"),MUT=C("--i-mut"),SEG=C("--i-seg"),RED=C("--i-red"),GRN=C("--i-grn"),AMB=C("--i-amb"),BLUE="#3d7bff",FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
+  const cl=(a,x,b)=>Math.max(a,Math.min(b,x)),fT=cl(14,Wc*.042,22),fS=cl(11,Wc*.03,15);
+  const txt=(s,x,y,col,px,wt,al,fam)=>{g.fillStyle=col;g.font=(wt||"")+" "+Math.round(px)+"px "+(fam||"sans-serif");g.textAlign=al||"left";g.fillText(s,x,y)};
+  g.textBaseline="middle";const hn=windHint(T),hc={grn:GRN,red:RED,mut:MUT,fg:FG}[hn.c];
+  txt(hn.t,Wc/2,fT*.7,hc,fT,"700","center");
+  let l2="";if(T.ok){if(T.kind==="osc")l2=T.next!=null?"maiņa atpakaļ pēc ~"+dec(Math.max(0,T.next),1)+" min · halzē, kad pāriet vidējo":"halzē, kad vējš pāriet vidējo";else if(T.kind==="pers")l2="pa "+(T.drift>0?"labi":"kreisi")+" "+Math.abs(Math.round(T.tot))+"° pēdējās "+Math.round(T.span)+" min";else l2="vējš stabils "+Math.round(T.span)+" min"}
+  if(l2)txt(l2,Wc/2,fT*1.55+fS*.4,MUT,fS,"","center");
+  const top=fT*2.2+fS*1.2+fS,bot=Hc-4,left=fS*2.6,twsW=Math.max(44,Wc*.16),gap=8,pr=Wc-twsW-gap,pw=pr-left,gh=bot-top;if(gh<60||pw<80)return;
+  const winM=S.windWin||20,now=Date.now(),yT=m=>top+gh*(-m/winM)/* m in minutes, ≤0 */;
+  const P=windLog.filter(x=>x.t>=now-winM*60000),ref=T.ok?T.ref:(P.length?P[P.length-1].d:(wn?wn.v:0)),dv=P.map(x=>diff(x.d,ref));
+  const Rg=Math.max(10,Math.ceil((Math.max(0,...dv.map(Math.abs))+2)/5)*5),cx=left+pw/2,xs=d=>cx+d/Rg*(pw/2),st=Rg>20?10:5;
+  /* grid */
+  g.lineWidth=1;const lst=Rg>15?10:5;for(let A=Math.ceil((ref-Rg)/st)*st;A<=ref+Rg;A+=st){const x=xs(A-ref);g.strokeStyle=SEG;g.beginPath();g.moveTo(x,top);g.lineTo(x,bot);g.stroke();
+    if(((A%lst)+lst)%lst===0&&Math.abs(x-cx)<pw/2-fS)txt(String(Math.round(wrap360(A))).padStart(3,"0"),x,top-fS*.75,MUT,fS,"","center",FN)}
+  g.strokeStyle=MUT;g.beginPath();g.moveTo(cx,top);g.lineTo(cx,bot);g.stroke();
+  const tst=winM>30?10:5;for(let m=0;m<=winM;m+=tst){const y=yT(-m);g.strokeStyle=SEG;g.beginPath();g.moveTo(left,y);g.lineTo(Wc,y);g.stroke();txt(m?"−"+m:"0",left-4,y+(m?0:fS*.5),MUT,fS,"","right",FN)}
+  txt("min",left-4,top-fS*.75,MUT,fS*.85,"","right");
+  /* segments split at gaps > 30 s */
+  const segs=[];let cur=[];P.forEach((x,i)=>{if(i&&x.t-P[i-1].t>30000){segs.push(cur);cur=[]}cur.push({x:xs(dv[i]),y:yT((x.t-now)/60000),s:x.s})});if(cur.length)segs.push(cur);
+  /* filled area between trace and mean: right of mean = veer (green, starboard lifted), left = back (red) */
+  /* reference = trend line (moving mean) when known, else the plain mean */
+  const xr=y=>T.ok?xs(T.a+T.b*(-(y-top)/gh*winM)):cx;g.globalAlpha=.25;
+  segs.forEach(sg=>{for(let i=1;i<sg.length;i++){const p=sg[i-1],q=sg[i],r0=xr(p.y),r1=xr(q.y),dv2=(p.x-r0)+(q.x-r1);g.fillStyle=dv2>=0?GRN:RED;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.lineTo(r1,q.y);g.lineTo(r0,p.y);g.closePath();g.fill()}});g.globalAlpha=1;
+  /* oscillation band and trend line */
+  if(T.ok){const ya=yT(-T.span),xa=xs(T.a-T.b*T.span),xb=xs(T.a);g.globalAlpha=.12;g.fillStyle=AMB;g.beginPath();g.moveTo(xb-T.amp/Rg*pw/2,top);g.lineTo(xb+T.amp/Rg*pw/2,top);g.lineTo(xa+T.amp/Rg*pw/2,ya);g.lineTo(xa-T.amp/Rg*pw/2,ya);g.closePath();g.fill();g.globalAlpha=1;
+    g.strokeStyle=AMB;g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();g.moveTo(xa,ya);g.lineTo(xb,top);g.stroke();g.setLineDash([])}
+  /* TWD trace */
+  g.strokeStyle=FG;g.lineWidth=3;g.lineJoin="round";segs.forEach(sg=>{g.beginPath();sg.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke()});
+  if(P.length){const p=segs[segs.length-1].slice(-1)[0];g.fillStyle=FG;g.beginPath();g.arc(p.x,p.y,5,0,7);g.fill()}
+  else txt("Nav vēja datu",cx,top+gh/2,MUT,fT,"","center");
+  /* TWS column */
+  const SP=P.filter(x=>x.s!=null);const tx0=pr+gap;g.strokeStyle=SEG;g.lineWidth=1;g.strokeRect(tx0,top,twsW,gh);
+  txt("TWS",tx0+twsW/2,top-fS*.75,MUT,fS,"","center");
+  if(SP.length>1){const kn=SP.map(x=>x.s);let lo=Math.floor(Math.min(...kn)),hi=Math.ceil(Math.max(...kn));if(hi-lo<4){const m=(hi+lo)/2;lo=Math.floor(m-2);hi=Math.ceil(m+2)}lo=Math.max(0,lo);
+    const xk=v=>tx0+4+(v-lo)/(hi-lo)*(twsW-8);txt(String(lo),tx0+3,bot-fS*.6,MUT,fS*.85,"","left",FN);txt(String(hi),tx0+twsW-3,bot-fS*.6,MUT,fS*.85,"","right",FN);
+    g.strokeStyle=BLUE;g.lineWidth=2;g.beginPath();let first=true,pt=0;SP.forEach(x=>{const X=xk(x.s),Y=yT((x.t-now)/60000);if(first||x.t-pt>30000){g.moveTo(X,Y);first=false}else g.lineTo(X,Y);pt=x.t});g.stroke()}}
+
+
 /* ---------- render: competitors ---------- */
 function renderAis(){if($("p-ais").hidden)return;
   const n=Object.keys(live.ais).length;
@@ -1482,7 +1566,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-01.8";let updInfo=null;
+const APP_VER="2026-12-03.1";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
