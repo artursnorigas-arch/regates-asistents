@@ -168,6 +168,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi, šādā secībā: S
   - sniegums (kopā, augšvējā, aizvējā);
   - vidējais un maksimālais BSP;
   - TWS diapazons, TWD un tā svārstības.
+- **Mērķi pa vēja joslām:** ORC mērķu tabula katram TWS (kreisēšanas un pa vējam TWA, BSP, VMG); salīdzinājums ar braucieniem katrā joslā — faktiskais TWA pret mērķi (par asu / par dziļu / par platu), VMG % pret polāru un savs labākā VMG leņķis (parabola, ja braukts vismaz 8° plašumā).
 - **Buru izvēle no datiem:** katrai TWS × TWA šūnai sniegums pret polāru (mediāna) katrai atzīmētajai burai; ja viena ir vismaz par 2 % labāka un tabulā ir cita, šūna atzīmēta ar „!”, un ieteikumus var pieņemt ar pogu.
 - **Zaudējumu bilance:** cik sekunžu zaudēts pret polāras ideālo laiku un kur:
   - komandas zudumi: starts, halzes un pagriezieni, zīmju apņemšana, ātrums pret polāru, leņķis (par asu / par dziļu), nepareizā halze (kritumos);
