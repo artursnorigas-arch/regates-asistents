@@ -37,6 +37,7 @@ h2{font-family:var(--f-num);font-weight:700;font-size:13px;letter-spacing:.12em;
 .sub{text-align:center;color:var(--muted);font-size:14px}
 .next{font-size:15px;text-align:center;font-weight:600;min-height:1.4em;text-wrap:balance}
 [hidden]{display:none!important}
+.upd.warn{background:#8a4f00;color:#fff}.upd.warn #evBarTxt{color:#fff}.upd .evbtn{display:flex;gap:6px}.evr{border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0}.evr.cur{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}.evr1{display:grid;grid-template-columns:22px minmax(0,1fr) 9.6em;gap:6px;align-items:center}.evr2{display:grid;grid-template-columns:minmax(0,1fr) 4.6em auto;gap:6px;margin-top:6px;align-items:center}.evr input,.evr select,.evadd select{width:100%;min-width:0;margin:0}.evr input[type=radio]{width:20px;height:20px}.evb{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.evchk{font-size:14px;margin:8px 0;line-height:1.5}#evCard h4{margin:12px 0 4px;font-size:15px}.evadd{margin:8px 0}
 .upd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0b57d0;color:#fff;border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:600}.upd button{background:#fff;color:#0b57d0;border:0;border-radius:8px;padding:8px 14px;font-weight:700;min-height:40px}
 .tcorr{margin-top:6px}.tcorr summary{cursor:pointer;font-size:14px;color:var(--mut,#667)}
 .flags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:44px}
@@ -160,6 +161,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
 </style>
 
 <div class="wrap">
+  <div class="upd warn" id="evBar" hidden><span id="evBarTxt"></span><span class="evbtn"><button id="evBarGo">Atvērt</button><button id="evBarX" aria-label="Aizvērt">✕</button></span></div>
   <div class="upd" id="updBar" hidden><span id="updTxt">Pieejama jauna versija</span><button id="updBtn">Atjaunināt</button></div>
   <div class="status" id="status">
     <span><span class="dot" id="gpsDot"></span><b id="gpsTxt">GPS…</b></span>
@@ -367,6 +369,12 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
 
   <!-- BRAUCIENI (žurnāls) -->
   <section class="panel" id="p-log" hidden>
+    <div class="card" id="evCard">
+      <h2>Sacensības</h2>
+      <label>Sacensības<select id="evSel"></select></label>
+      <div id="evBody"></div>
+      <p class="note" id="evMsg"></p>
+    </div>
     <div class="card">
       <h2>ORC labotais laiks</h2>
       <div class="grid">
@@ -764,7 +772,7 @@ function dbAll(){return new Promise(res=>{if(!idb)return res(Object.values(memSe
 function dbDel(id){return new Promise(res=>{delete memSess[id];if(!idb)return res();try{const tx=idb.transaction("sess","readwrite");tx.objectStore("sess").delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
 function recEvent(e,data){if(REC.on)REC.ev.push(Object.assign({t:Date.now(),e},data||{}))}
 function recStart(t,auto){if(REC.on)return;REC.on=true;REC.auto=!!auto;REC.start=t||Date.now();REC.id="r"+REC.start;REC.pts=[];REC.ev=[{t:REC.start,e:"starts"}];REC.last=0;tackReset();addLog("Ieraksts sākts");recSaveDraft()}
-function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,boat:(S.polar&&S.polar.name)||"",course:S.order.slice(),lay:{src:S.laySrc,leeway:S.leeway||0,curSet:S.curSet,curKn:S.curKn},pts:REC.pts,ev:REC.ev}}
+function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,boat:(S.polar&&S.polar.name)||"",course:S.order.slice(),regatta:curEv()?{id:curEv().id,name:curEv().name,race:curRace()?curRace().n:null,meth:orcMeth()}:null,lay:{src:S.laySrc,leeway:S.leeway||0,curSet:S.curSet,curKn:S.curKn},pts:REC.pts,ev:REC.ev}}
 function recSaveDraft(){if(REC.on)dbPut(sessObj("recording"))}
 async function recStop(reason){if(!REC.on)return;REC.ev.push({t:Date.now(),e:reason||"stop"});const o=sessObj("done");REC.on=false;REC.auto=false;await dbPut(o);addLog("Brauciens saglabāts ("+hms(o.end-o.start)+")"+(o.ev.some(e=>e.e==="šāviens")?" — atskaite cilnē Braucieni":""));selSess=o.id;if(!$("p-log").hidden)renderLogTab()}
 function recTick(now){let hp_,c_;if(!REC.on)return;const p=pos();if(!p||now-REC.last<1000)return;REC.last=now;const v=velocity(),sh=tackShift(),w=twd();
@@ -1014,7 +1022,7 @@ function starts(){const q=S.seq,w=W(),a=[];for(let k=0;k<q.n;k++)a.push(q.t0+k*w
 function addLog(t){const q=S.seq;const d=new Date();q.log.unshift(d.toTimeString().slice(0,8)+" — "+t);q.log=q.log.slice(0,30);save();renderLog()}
 function renderLog(){const el=$("log");el.textContent="";S.seq.log.forEach(l=>{const li=document.createElement("li");li.textContent=l;el.appendChild(li)})}
 let lastTick=Date.now(), beepFired=new Set();
-function beginSeq(warnAt){const q=S.seq;q.t0=warnAt+W();q.running=true;q.ap=false;q.fs=false;q.xUntil=0;lastTick=Date.now()-1;beepFired.clear();save()}
+function beginSeq(warnAt){const q=S.seq;q.t0=warnAt+W();q.running=true;q.ap=false;q.fs=false;q.xUntil=0;lastTick=Date.now()-1;beepFired.clear();save();try{evRemind()}catch(e){}}
 
 /* ---------- flags (signal flags drawn as SVG) ---------- */
 const FLAG={
@@ -1032,7 +1040,7 @@ function flagChip(svg,name){return`<span class="flag">${svg}<span>${name}</span>
 /* ---------- UI: tabs ---------- */
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
-  ["p-inst","p-mark","p-ais","p-log","p-set"].forEach(id=>$(id).hidden=id!==b.dataset.p);if(b.dataset.p==="p-log"){orcFillSel();renderLogTab()}if(b.dataset.p==="p-ais")renderAis();if(b.dataset.p==="p-mark"){renderCourseEditor();drawPlot()}if(b.dataset.p==="p-set")fillSettings()}));
+  ["p-inst","p-mark","p-ais","p-log","p-set"].forEach(id=>$(id).hidden=id!==b.dataset.p);if(b.dataset.p==="p-log"){renderEv();orcFillSel();renderLogTab()}if(b.dataset.p==="p-ais")renderAis();if(b.dataset.p==="p-mark"){renderCourseEditor();drawPlot()}if(b.dataset.p==="p-set")fillSettings()}));
 
 /* ---------- buttons: start ---------- */
 /* Idle: press exactly at the signal you hear; the button says how many minutes remain to the (first) start at that signal. */
@@ -1156,9 +1164,9 @@ function orcCompact(r){const a=r.Allowances||{},g=k=>r[k]==null?null:r[k],A={};
   return{s:r.SailNo,n:r.YachtName,c:r.CertNo,t:r.C_Type,k:r.Class,d:String(r.IssueDate||"").slice(0,10),wl:g("ILCWA"),ap:g("APHD"),os:g("OSN"),tw:g("TMF_Inshore"),ta:g("APHT"),to:g("TMF_Offshore"),
     ti:[g("TN_Inshore_Low"),g("TN_Inshore_Medium"),g("TN_Inshore_High")],tf:[g("TN_Offshore_Low"),g("TN_Offshore_Medium"),g("TN_Offshore_High")],A}}
 function fleet(){return S.fleet&&S.fleet.length?S.fleet:ORC_FLEET}
-function certBy(id){return id?fleet().find(b=>b.s===id)||null:null}
-function myCert(){return certBy(S.orcMe)||fleet().find(b=>b.c==="040/26"&&/gabriel/i.test(b.n))||null}
-function orcMeth(){return ORC_M[S.orcM]?S.orcM:"tot_ap"}
+function certBy(id){if(!id)return null;const E=curEv();if(E){const x=[E.me,...E.boats].find(b=>b&&b.c&&b.s===id);if(x)return x}return fleet().find(b=>b.s===id)||null}
+function myCert(){const E=curEv();if(E&&E.me&&E.me.c)return E.me;return certBy(S.orcMe)||fleet().find(b=>b.c==="040/26"&&/gabriel/i.test(b.n))||null}
+function orcMeth(){const R=curRace();if(R&&ORC_M[R.meth])return R.meth;return ORC_M[S.orcM]?S.orcM:"tot_ap"}
 /* rated time per NM of rhumb-line leg at TWA a, wind index i: beat/run by VMG (time = d·|cos a|/VMG), reaching by interpolated speed */
 function certAllowAt(b,a,i){const A=b.A,ba=A.BeatAngle[i],ga=A.GybeAngle[i];a=Math.abs(a);
   if(a<=ba)return A.Beat[i]*Math.cos(a*D2R);if(a>=ga)return A.Run[i]*Math.abs(Math.cos(a*D2R));
@@ -1166,7 +1174,7 @@ function certAllowAt(b,a,i){const A=b.A,ba=A.BeatAngle[i],ga=A.GybeAngle[i];a=Ma
   let k=0;while(k<pts.length-2&&a>pts[k+1][0])k++;const[a0,v0]=pts[k],[a1,v1]=pts[k+1],v=v0+(v1-v0)*Math.max(0,Math.min(1,(a-a0)/(a1-a0)));return 3600/v}
 function courseLegs(){const P=[];if(S.cb&&S.pin)P.push(mid(S.cb,S.pin));for(let i=0;i<S.order.length;i++){const m=item(i);if(m)P.push(centerPt(m))}
   const L=[];for(let i=1;i<P.length;i++){const v=xy(P[i],P[i-1]),d=len(v)/1852;if(d>.005)L.push({d,b:brg(v)})}return L}
-function orcDist(){return S.orcDist>0?S.orcDist:courseLegs().reduce((a,l)=>a+l.d,0)}
+function orcDist(){const R=curRace();if(R&&R.dist>0)return R.dist;return S.orcDist>0?S.orcDist:courseLegs().reduce((a,l)=>a+l.d,0)}
 function orcTwd(){if(S.orcTwd!=null)return S.orcTwd;const w=twd();return w?w.v:null}
 function pcsCurve(b,kind){if(!b||!b.A)return null;if(kind!=="c")return b.A[kind];const L=courseLegs(),w=orcTwd();if(!L.length||w==null||!b.A.Beat)return null;
   return ORC_WS.map((_,i)=>{let T=0,D=0;L.forEach(l=>{T+=l.d*certAllowAt(b,diff(l.b,w),i);D+=l.d});return T/D})}
@@ -1199,19 +1207,20 @@ function orcLive(c,M){const me=myCert(),th=certBy(c.cert);if(!S.raceStart||!me||
   return out}
 function orcFillSel(){const F=fleet(),opt=sel=>F.map(b=>'<option value="'+esc(b.s)+'"'+(b.s===sel?" selected":"")+'>'+esc(b.n+" · "+b.s)+'</option>').join("");
   $("oMeth").innerHTML=Object.entries(ORC_M).map(([k,m])=>'<option value="'+k+'"'+(k===orcMeth()?" selected":"")+'>'+m.l+'</option>').join("");
-  const me=myCert();$("oMe").innerHTML=opt(me&&me.s);$("oDist").value=S.orcDist>0?dec(S.orcDist,2):"0";$("oTwd").value=S.orcTwd!=null?Math.round(S.orcTwd):"";if(!$("oProt").value)$("oProt").value=S.orcProt||"";
+  const me=myCert();$("oMe").innerHTML=opt(me&&me.s);{const R=curRace(),dv=R?R.dist:S.orcDist;$("oDist").value=dv>0?dec(dv,2):"0"}$("oTwd").value=S.orcTwd!=null?Math.round(S.orcTwd):"";if(!$("oProt").value)$("oProt").value=S.orcProt||"";
   if(!S.orcRows||!S.orcRows.length)S.orcRows=[{s:me&&me.s,t:""}].concat(S.comp.filter(c=>c.cert).map(c=>({s:c.cert,t:""})));
   $("oRows").innerHTML=S.orcRows.map((r,i)=>'<div class="grid"><label>Jahta<select data-oi="'+i+'">'+'<option value="">—</option>'+opt(r.s)+'</select></label><label>Braukšanas laiks<input data-ot="'+i+'" value="'+esc(r.t||"")+'" placeholder="1:23:45" inputmode="numeric"></label></div>').join("");
   const ds=[...new Set(F.map(b=>b.d))].sort();$("oFleet").textContent="Sertifikāti: "+F.length+" jahtas"+(ds.length?", izdoti "+ds[0]+" … "+ds[ds.length-1]:"")+(S.fleet&&S.fleet.length?" (atjaunināti no faila)":" (iebūvēti)")+". Jaunus datus lejupielādē datorā: data.orc.org/public/WPub.dll?action=DownRMS&CountryId=LAT&ext=json — un ielādē šeit; citu valstu failus pievieno klāt.";
   orcInfo()}
 function orcInfo(){const m=orcMeth(),O=ORC_M[m],me=myCert(),L=courseLegs(),D=orcDist(),w=orcTwd();
-  let t=me?"Mana jahta: "+me.n+" ("+me.c+")":"Mana jahta nav izvēlēta";
+  const E=curEv(),R=curRace();let t=(E?"Sacensības: "+(E.name||"bez nosaukuma")+(R?", brauciens "+(R.n||"")+(ORC_M[R.meth]?"":" (metode nav norādīta)"):"")+" (sertifikāti iesaldēti) · ":"")+(me?"Mana jahta: "+me.n+" ("+me.c+")":"Mana jahta nav izvēlēta");
   if(me&&O.tot)t+=" · ToT "+dec(O.tot(me),4);if(me&&O.tod)t+=" · ToD "+dec(O.tod(me),1)+" s/NM";
   if(!O.tot)t+=" · distance "+(D>0?dec(D,2)+" NM"+(S.orcDist>0?" (ievadīta)":" ("+L.length+" posmi)"):"nav");
   if(O.pcs==="c")t+=" · TWD "+(w!=null?Math.round(w)+"°":"nav");
   if(me&&O.pcs){const C=pcsCurve(me,O.pcs);if(C)t+=" · līkne "+[6,10,16].map(ws=>ws+" kn "+Math.round(itp(ORC_WS,C,ws))).join(", ")+" s/NM"}
   $("oInfo").textContent=t}
-function orcReadUI(){const g=id=>parseFloat(String($(id).value).replace(",","."));S.orcM=$("oMeth").value;S.orcMe=$("oMe").value;const d=g("oDist");S.orcDist=isFinite(d)&&d>0?d:0;const w=g("oTwd");S.orcTwd=isFinite(w)?wrap360(w):null;
+function orcReadUI(){const g=id=>parseFloat(String($(id).value).replace(",","."));const d=g("oDist"),R=curRace(),E=curEv();if(R){R.meth=$("oMeth").value;R.dist=isFinite(d)&&d>0?d:0}else{S.orcM=$("oMeth").value;S.orcDist=isFinite(d)&&d>0?d:0}
+  if(E){const m=fleetCert($("oMe").value);if(m&&!(E.me&&E.me.s===m.s))E.me=evSnap(m)}else S.orcMe=$("oMe").value;const w=g("oTwd");S.orcTwd=isFinite(w)?wrap360(w):null;
   document.querySelectorAll("[data-oi]").forEach(e=>{S.orcRows[+e.dataset.oi].s=e.value});document.querySelectorAll("[data-ot]").forEach(e=>{S.orcRows[+e.dataset.ot].t=e.value});save()}
 function orcCalc(){orcReadUI();orcInfo();const en=S.orcRows.map(r=>({b:certBy(r.s),E:parseHMS(r.t)})).filter(r=>r.b&&r.E>0);
   if(!en.length){$("oRes").innerHTML='<tr><td>Ievadi jahtas un braukšanas laikus.</td></tr>';return}
@@ -1227,7 +1236,7 @@ function orcCalc(){orcReadUI();orcInfo();const en=S.orcRows.map(r=>({b:certBy(r.
    compared after removing the median offset. Best = smallest median |residual| over ≥ 3 boats on ≥ 70 % of lines.
    Gaps: ΔC (official) / my slope dC/dE (app, −20 s) = elapsed time I had to gain (−) or had spare (+). */
 const protKey=s=>String(s||"").replace(/[\s\-_.\/]/g,"").toUpperCase();
-function protParse(txt){const F=fleet(),bySail={};F.forEach(b=>{bySail[protKey(b.s)]=b});const names=F.filter(b=>String(b.n||"").length>=4).sort((a,b)=>b.n.length-a.n.length),out=[],miss=[],oth=[];
+function protParse(txt){const F=evFleet(),bySail={};F.forEach(b=>{bySail[protKey(b.s)]=b});const names=F.filter(b=>String(b.n||"").length>=4).sort((a,b)=>b.n.length-a.n.length),out=[],miss=[],oth=[];
   /* a record starts at a line with a sail number (also multi-line copies, e.g. Manage2Sail: sail no., name and times on separate lines); its times follow until the next one */
   const SN=/\b[A-Z]{3}[ \-]?\d{1,5}[A-Z]?\b(?![.,]\d)/;let cur=null;
   const close=()=>{if(!cur)return;if(cur.b&&cur.T.length>=2&&!out.some(r=>r.b.s===cur.b.s))out.push({b:cur.b,T:cur.T,hd:cur.hd});else if(!cur.b&&cur.T.length>=2){miss.push(cur.l);oth.push({n:cur.l,T:cur.T})}cur=null};
@@ -1265,8 +1274,67 @@ function protCmp(){S.orcProt=$("oProt").value;save();const P=protParse(S.orcProt
   const ahead=mine?R.indexOf(mine):-1;
   h+='<p class="note">'+(mine?"Mūsu vieta: <b>"+(ahead+1)+". no "+R.length+"</b>"+(ahead>0&&slope>.01?" — līdz "+(ahead)+". vietai vajadzēja "+hmsS((mine.C-R[ahead-1].C)/slope)+" ātrāk":"")+". ":me?"Mūsu jahta ("+esc(me.s)+") protokolā nav atrasta. ":"Mana jahta nav izvēlēta. ")+
     "<b>Lietotnē</b> — lietotnes labotā laika novirze no protokola. <b>Man</b> — cik braukšanas laika mums vajadzēja atgūt (−), lai apsteigtu šo jahtu, vai cik bija rezerve (+)"+(Dd>0?", arī sekundēs uz NM":"")+"."+(bad.length?" ⚠ Protokolā cits ToT nekā lietotnes sertifikātā: "+bad.map(r=>esc(r.b.n)+" "+dec(r.hd,4)+" (lietotnē "+dec(O.tot(r.b),4)+", sert. "+esc(r.b.c)+" izdots "+esc(r.b.d)+")").join("; ")+" — sertifikāts mainīts pēc sacensībām vai nav atjaunināts.":"")+(P.miss.length?" Bez sertifikāta ("+P.miss.length+"): "+P.miss.slice(0,4).map(esc).join("; ")+".":"")+'</p>';
-  el.innerHTML=h;const b=$("oProtUse");if(b)b.onclick=()=>{S.orcM=best.m;if(best.D&&!(S.orcDist>0&&Math.abs(S.orcDist-best.D)<.01)&&(best.m.startsWith("tod")||!(orcDist()>0)))S.orcDist=+best.D.toFixed(2);save();orcFillSel();protCmp()}}
+  el.innerHTML=h;const b=$("oProtUse");if(b)b.onclick=()=>{const R=curRace(),T=R||S,dk=R?"dist":"orcDist";if(R)R.meth=best.m;else S.orcM=best.m;if(best.D&&!(T[dk]>0&&Math.abs(T[dk]-best.D)<.01)&&(best.m.startsWith("tod")||!(orcDist()>0)))T[dk]=+best.D.toFixed(2);save();orcFillSel();protCmp()}}
 $("oProtCmp").onclick=protCmp;
+/* ---------- regatta (event) setup ----------
+   S.events [{id,name,d1,d2,races:[{n,d,meth,dist}],me,boats:[cert snapshot]}], S.evId active, S.evRace current race.
+   Certificates are frozen copies taken when added (certificates change during a season), so live ORC, the calculator and the protocol
+   check use the certificate valid at the regatta. certBy/myCert/orcMeth/orcDist prefer the active regatta. */
+const evSnap=b=>b?Object.assign(JSON.parse(JSON.stringify(b)),{snap:new Date().toISOString().slice(0,10)}):null,today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function curEv(){return(S.events||[]).find(e=>e.id===S.evId)||null}
+function curRace(){const E=curEv();if(!E||!E.races.length)return null;return E.races[Math.max(0,Math.min(E.races.length-1,S.evRace||0))]}
+function evFleet(){const E=curEv(),F=fleet();if(!E)return F;const ev=[E.me,...E.boats].filter(b=>b&&b.c);return ev.concat(F.filter(b=>!ev.some(x=>x.s===b.s)))}
+function fleetCert(s){return s?fleet().find(b=>b.s===s)||null:null}
+function evWarn(b,E){if(!b||!b.c)return["nav sertifikāta — ievadi ToT"];if(b.c==="ievadīts")return[];const w=[];if(E.d1&&b.d&&b.d>E.d1)w.push("izdots pēc sacensību sākuma");
+  if(E.d1&&b.d&&(new Date(E.d1)-new Date(b.d))/864e5>365)w.push("vecāks par gadu");const f=fleetCert(b.s);if(f&&(f.c!==b.c||f.d!==b.d))w.push("sarakstā cits: "+f.c+" ("+f.d+")");return w}
+function evCheck(E){const out=[],ok=t=>out.push({ok:true,t}),bad=t=>out.push({ok:false,t});
+  if(!E.races.length)bad("Nav braucienu ar vērtēšanas metodi");else{const nm=E.races.filter(r=>!ORC_M[r.meth]);nm.length?bad("Bez metodes: "+nm.map(r=>r.n||"?").join(", ")):ok("Metode katram braucienam ("+E.races.length+")");
+    const R=curRace();if(R&&R.d&&R.d!==today()&&E.races.some(r=>r.d===today()))bad("Pašreizējais brauciens "+(R.n||"")+" ir "+R.d+", šodien ir cits");
+    const nd=E.races.filter(r=>ORC_M[r.meth]&&!ORC_M[r.meth].tot&&!(r.dist>0));if(nd.length)out.push({ok:null,t:"Bez distances (ņems no zīmēm): "+nd.map(r=>r.n||"?").join(", ")})}
+  E.me&&E.me.c?(evWarn(E.me,E).length?bad("Mana jahta: "+evWarn(E.me,E).join(", ")):ok("Mana jahta: "+E.me.n+" "+E.me.c)):bad("Nav manas jahtas sertifikāta");
+  if(!E.boats.length)bad("Nav konkurentu");else{const w=E.boats.filter(b=>evWarn(b,E).length);w.length?bad(w.length+" konkurent"+(w.length===1?"am":"iem")+" jāpārbauda sertifikāts"):ok(E.boats.length+" konkurenti ar sertifikātiem")}
+  return out}
+function renderEv(){const L=S.events||[],E=curEv();$("evSel").innerHTML='<option value="">— nav izvēlētas —</option>'+L.map(e=>'<option value="'+e.id+'"'+(e===E?" selected":"")+'>'+esc(e.name||"Sacensības")+(e.d1?" · "+e.d1:"")+'</option>').join("")+'<option value="+">+ Jaunas sacensības</option>';
+  if(!E){$("evBody").innerHTML='<p class="note">Pirms sacensībām izveido tās šeit: katram braucienam vērtēšanas metode (no sacensību instrukcijas), sava un konkurentu sertifikāti. Sertifikāti tiek iesaldēti — vēlāki ORC atjauninājumi tos nemaina. Bez sacensībām lieto zemāk izvēlēto metodi un pašreizējos sertifikātus.</p>';return}
+  const opt=m=>'<option value="">— metode —</option>'+Object.entries(ORC_M).map(([k,o])=>'<option value="'+k+'"'+(k===m?" selected":"")+'>'+o.l+'</option>').join(""),ri=Math.max(0,Math.min(E.races.length-1,S.evRace||0)),info=b=>esc(b.n)+' · '+esc(b.s)+(b.c==="ievadīts"?' · ToT ar roku':b.c?' · '+esc(b.c)+' ('+esc(b.d||"?")+')'+(b.ta?' · ToT '+dec(b.ta,4):""):"");
+  let h='<div class="grid"><label>Nosaukums<input id="evName" value="'+esc(E.name||"")+'"></label><label>No<input type="date" id="evD1" value="'+esc(E.d1||"")+'"></label><label>Līdz<input type="date" id="evD2" value="'+esc(E.d2||"")+'"></label></div>';
+  h+='<div class="evchk">'+evCheck(E).map(x=>'<div style="color:'+(x.ok?"var(--good)":x.ok===false?"var(--bad)":"var(--warn)")+'">'+(x.ok?"✓ ":x.ok===false?"✗ ":"• ")+esc(x.t)+'</div>').join("")+'</div>';
+  h+='<h4>Braucieni</h4>'+E.races.map((r,i)=>'<div class="evr'+(i===ri?" cur":"")+'"><div class="evr1"><input type="radio" name="evCur" data-ercur="'+i+'"'+(i===ri?" checked":"")+' aria-label="Pašreizējais brauciens"><input data-ern="'+i+'" value="'+esc(r.n||"")+'" placeholder="Brauciens '+(i+1)+'"><input type="date" data-erd="'+i+'" value="'+esc(r.d||"")+'"></div><div class="evr2"><select data-erm="'+i+'">'+opt(r.meth)+'</select><input data-erdist="'+i+'" inputmode="decimal" value="'+(r.dist>0?dec(r.dist,2):"")+'" placeholder="NM"><button class="small" data-erx="'+i+'" aria-label="Dzēst braucienu">✕</button></div></div>').join("")+'<div class="row"><button class="small" id="evRaceAdd">+ Brauciens</button></div>';
+  h+='<h4>Mana jahta</h4><p class="note">'+(E.me?info(E.me)+(evWarn(E.me,E).length?' <b style="color:var(--warn)">⚠ '+evWarn(E.me,E).join(", ")+'</b>':""):"nav")+' <button class="small" id="evMeUpd">No saraksta</button></p>';
+  h+='<h4>Konkurenti ('+E.boats.length+')</h4>'+(E.boats.length?E.boats.map((b,i)=>{const w=evWarn(b,E);return'<div class="evb"><span>'+info(b)+(w.length?' <b style="color:var(--warn)">⚠ '+esc(w.join(", "))+'</b>':"")+(!b.c||b.c==="ievadīts"?' <input data-ebt="'+i+'" inputmode="decimal" placeholder="ToT" value="'+(b.ta?dec(b.ta,4):"")+'" style="width:5.5em;margin:0" aria-label="ToT ar roku">':"")+'</span><button class="small" data-ebx="'+i+'" aria-label="Noņemt">✕</button></div>'}).join(""):'<p class="note">Vēl nav.</p>');
+  h+='<div class="evadd"><select id="evAddSel"><option value="">— pievienot no saraksta —</option>'+fleet().filter(b=>!E.boats.some(x=>x.s===b.s)&&!(E.me&&E.me.s===b.s)).map(b=>'<option value="'+esc(b.s)+'">'+esc(b.n+" · "+b.s)+'</option>').join("")+'</select></div>';
+  h+='<label>Vai ielīmē pieteikumu sarakstu (Manage2Sail „Pieteikumi” vai rezultāti) vai buru Nr.<textarea id="evPaste" rows="3" placeholder="LAT 464, LAT 954, EST 345 …"></textarea></label><div class="row"><button class="small" id="evPasteAdd">Pievienot no teksta</button><button class="small" id="evResnap">Atjaunot visus no saraksta</button><button class="small" id="evDel">Dzēst sacensības</button></div>';
+  h+='<p class="note">Sertifikāti ir iesaldēti. Pirms sacensībām ielādē jaunāko ORC failu (kartē „ORC labotais laiks”) un nospied „Atjaunot visus no saraksta”; pēc sacensību sākuma to nedari — ⚠ rāda, ja sarakstā ir cits sertifikāts. Metodi un distanci ņem no sacensību instrukcijas; ORC kalkulators, AIS labotais laiks un protokola salīdzinājums lieto pašreizējo braucienu.</p>';
+  $("evBody").innerHTML=h;$("evMsg").textContent=""}
+function evSave(){save();renderEv();if($("oMeth"))orcFillSel()}
+function evAddBoats(list){const E=curEv();let n=0;for(const b of list){if(!b||E.boats.some(x=>x.s===b.s)||(E.me&&E.me.s===b.s))continue;E.boats.push(b.c?evSnap(b):b);n++}return n}
+function evParse(txt){const F=fleet(),bySail={};F.forEach(b=>{bySail[protKey(b.s)]=b});const SN=/\b[A-Z]{3}[ \-]?\d{1,5}[A-Z]?\b(?![.,]\d)/g,out=[];
+  for(const l of String(txt||"").split(/[\r\n,;]+/)){const tok=l.split(/[\s\t|]+/).filter(Boolean);let b=null;for(let i=0;i<tok.length&&!b;i++)for(let n=1;n<=3&&!b;n++){if(i+n>tok.length)break;const k=protKey(tok.slice(i,i+n).join(""));if(k.length>=4&&bySail[k])b=bySail[k]}
+    if(b){out.push(b);continue}for(const m of l.match(SN)||[]){const k=protKey(m);out.push(bySail[k]||{s:m.replace(/\s+/," "),n:m,c:null})}}
+  const seen=new Set();return out.filter(b=>{const k=protKey(b.s);if(seen.has(k))return false;seen.add(k);return true})}
+$("evSel").onchange=e=>{const v=e.target.value;if(v==="+"){S.events=S.events||[];const me=fleetCert(S.orcMe)||fleet().find(b=>b.c==="040/26"&&/gabriel/i.test(b.n));const E={id:"e"+Date.now(),name:"",d1:today(),d2:"",races:[{n:"1",d:today(),meth:"",dist:0}],me:evSnap(me),boats:[]};
+    S.events.push(E);S.evId=E.id;S.evRace=0}else S.evId=v||null;evSave()};
+$("evBody").addEventListener("change",e=>{const E=curEv();if(!E)return;const t=e.target,d=t.dataset;
+  if(t.id==="evName")E.name=t.value.trim();else if(t.id==="evD1")E.d1=t.value;else if(t.id==="evD2")E.d2=t.value;
+  else if(d.ercur!=null)S.evRace=+d.ercur;else if(d.ern!=null)E.races[+d.ern].n=t.value.trim();else if(d.erd!=null)E.races[+d.erd].d=t.value;else if(d.erm!=null)E.races[+d.erm].meth=t.value;
+  else if(d.erdist!=null){const v=parseFloat(t.value.replace(",","."));E.races[+d.erdist].dist=isFinite(v)&&v>0?v:0}
+  else if(t.id==="evAddSel"){evAddBoats([fleetCert(t.value)])}
+  else if(d.ebt!=null){const b=E.boats[+d.ebt],v=parseFloat(t.value.replace(",","."));if(isFinite(v)&&v>.5&&v<2.5)Object.assign(b,{c:"ievadīts",d:null,ta:v,tw:v,to:v,ti:null,tf:null});else Object.assign(b,{c:null,ta:null,tw:null,to:null})}else return;evSave()});
+$("evBody").addEventListener("click",e=>{const E=curEv();if(!E)return;const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(t.id==="evRaceAdd"){const L=E.races[E.races.length-1];E.races.push({n:String(E.races.length+1),d:L?L.d:today(),meth:L?L.meth:"",dist:0})}
+  else if(d.erx!=null){E.races.splice(+d.erx,1);if((S.evRace||0)>=E.races.length)S.evRace=Math.max(0,E.races.length-1)}
+  else if(d.ebx!=null)E.boats.splice(+d.ebx,1);
+  else if(t.id==="evMeUpd"){const m=fleetCert(E.me&&E.me.s)||fleet().find(b=>b.c==="040/26"&&/gabriel/i.test(b.n));if(m)E.me=evSnap(m)}
+  else if(t.id==="evPasteAdd"){const n=evAddBoats(evParse($("evPaste").value));evSave();$("evMsg").textContent="Pievienotas "+n+" jahtas.";return}
+  else if(t.id==="evResnap"){let n=0;E.boats=E.boats.map(b=>{const f=fleetCert(b.s)||(b.c?null:fleet().find(x=>protKey(x.s)===protKey(b.s)));if(f&&(f.c!==b.c||f.d!==b.d)){n++;return evSnap(f)}return b});const m=fleetCert(E.me&&E.me.s);if(m&&(m.c!==E.me.c||m.d!==E.me.d)){E.me=evSnap(m);n++}evSave();$("evMsg").textContent=n?"Atjaunināti "+n+" sertifikāti.":"Visi sertifikāti jau atbilst sarakstam.";return}
+  else if(t.id==="evDel"){if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Apstiprināt dzēšanu";return}S.events=S.events.filter(x=>x!==E);S.evId=null}
+  else return;evSave()});
+/* reminder when the start sequence begins: what is missing for ORC scoring (does not block the start) */
+function evRemind(){const E=curEv(),bad=E?evCheck(E).filter(x=>x.ok===false).map(x=>x.t):["Sacensības nav izvēlētas — metode un konkurentu sertifikāti nav iesaldēti"];
+  const R=curRace();if(!bad.length){if(R)addLog("Brauciens "+(R.n||"")+": "+ORC_M[R.meth].l);return}
+  $("evBarTxt").textContent="Sacensībām trūkst: "+bad.slice(0,2).join("; ")+(bad.length>2?" (+"+(bad.length-2)+")":"");$("evBar").hidden=false;clearTimeout(evRemind.t);evRemind.t=setTimeout(()=>{$("evBar").hidden=true},60000)}
+$("evBarGo").onclick=()=>{$("evBar").hidden=true;const t=document.querySelector('nav.tabs button[data-p="p-log"]');if(t)t.click();setTimeout(()=>$("evCard").scrollIntoView(),50)};
+$("evBarX").onclick=()=>{$("evBar").hidden=true};
 $("oCalc").onclick=orcCalc;$("oAdd").onclick=()=>{orcReadUI();S.orcRows.push({s:"",t:""});save();orcFillSel()};
 ["oMeth","oMe","oDist","oTwd"].forEach(id=>$(id).onchange=()=>{orcReadUI();orcInfo()});
 $("oFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(String(rd.result).replace(/^﻿/,"")),rms=j.rms||j;
@@ -2276,7 +2344,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.16";let updInfo=null;
+const APP_VER="2026-12-03.17";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}

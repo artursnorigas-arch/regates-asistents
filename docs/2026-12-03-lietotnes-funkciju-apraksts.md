@@ -1,6 +1,6 @@
 # Regates asistents — funkciju, datu un aprēķinu apraksts
 
-Versija `2026-12-03.16` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
+Versija `2026-12-03.17` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
 
 Saturs:
 1. Kas tas ir un kā darbojas
@@ -137,6 +137,8 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi: Starts → Stūre �
 - Konkurenti redzami arī starta panelī.
 
 ### 2.7 ORC labotais laiks (Braucieni)
+- **Sacensības (pirms regates):** nosaukums un datumi; braucieni ar datumu, vērtēšanas metodi (no sacensību instrukcijas) un distanci; pašreizējais brauciens. Mana jahta un konkurenti (no saraksta vai ielīmējot Manage2Sail pieteikumu sarakstu / buru Nr.) ar **iesaldētu sertifikāta kopiju** — vēlāki ORC atjauninājumi to nemaina; jahtai bez sertifikāta ToT var ievadīt ar roku. Pārbaudes saraksts: ✓/✗ metode katram braucienam, mana jahta, konkurenti; ⚠ sertifikāts izdots pēc sacensību sākuma, vecāks par gadu, sarakstā ir cits. "Atjaunot visus no saraksta" — pēc jaunākā ORC faila ielādes. Kad sacensības izvēlētas, ORC kalkulators, AIS labotais laiks un protokola salīdzinājums lieto pašreizējā brauciena metodi, distanci un iesaldētos sertifikātus.
+- **Atgādinājums pie starta:** sākot starta secību, ja sacensības nav izvēlētas vai tām kaut kā trūkst — josla ekrāna augšā ar trūkstošo un pogu "Atvērt" (startu neaptur).
 - **Metodes:** ToT (All Purpose, Windward/Leeward, Offshore); Triple Number piekrastē un atklātā jūrā (vājš/vidējs/stiprs); ToD (All Purpose, W/L, Offshore); PCS (konstruēta distance, W/L, All Purpose, Offshore).
 - **Sertifikāti:** iebūvēti 47 LAT sertifikāti no ORC datubāzes; papildina vai atjauno ar ORC JSON failu (arī citu valstu jahtas).
 - **Kalkulators:** metode, distance (vai no zīmēm), sava jahta, TWD konstruētai distancei; konkurentu rindas ar braukšanas laiku → vietas, labotie laiki, starpības, PCS scoring wind.
