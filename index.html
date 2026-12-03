@@ -1227,14 +1227,18 @@ function orcCalc(){orcReadUI();orcInfo();const en=S.orcRows.map(r=>({b:certBy(r.
    compared after removing the median offset. Best = smallest median |residual| over ≥ 3 boats on ≥ 70 % of lines.
    Gaps: ΔC (official) / my slope dC/dE (app, −20 s) = elapsed time I had to gain (−) or had spare (+). */
 const protKey=s=>String(s||"").replace(/[\s\-_.\/]/g,"").toUpperCase();
-function protParse(txt){const F=fleet(),bySail={};F.forEach(b=>{bySail[protKey(b.s)]=b});const names=F.filter(b=>String(b.n||"").length>=4).sort((a,b)=>b.n.length-a.n.length),out=[],miss=[];
+function protParse(txt){const F=fleet(),bySail={};F.forEach(b=>{bySail[protKey(b.s)]=b});const names=F.filter(b=>String(b.n||"").length>=4).sort((a,b)=>b.n.length-a.n.length),out=[],miss=[],oth=[];
+  /* a record starts at a line with a sail number (also multi-line copies, e.g. Manage2Sail: sail no., name and times on separate lines); its times follow until the next one */
+  const SN=/\b[A-Z]{3}[ \-]?\d{1,5}[A-Z]?\b(?![.,]\d)/;let cur=null;
+  const close=()=>{if(!cur)return;if(cur.b&&cur.T.length>=2&&!out.some(r=>r.b.s===cur.b.s))out.push({b:cur.b,T:cur.T,hd:cur.hd});else if(!cur.b&&cur.T.length>=2){miss.push(cur.l);oth.push({n:cur.l,T:cur.T})}cur=null};
   for(const raw of String(txt||"").split(/\r?\n/)){const l=raw.trim();if(!l)continue;const T=(l.match(/(?<![\d:])\d{1,3}:\d{2}(?::\d{2})?(?:[.,]\d+)?(?![\d:])/g)||[]).map(x=>parseHMS(x.replace(",",".").replace(/\.\d+$/,"")));
     const tok=l.split(/[\s\t;|]+/).filter(Boolean);let b=null;for(let i=0;i<tok.length&&!b;i++)for(let n=1;n<=3&&!b;n++){if(i+n>tok.length)break;const k=protKey(tok.slice(i,i+n).join(""));if(k.length>=4&&bySail[k])b=bySail[k]}
-    if(!b){const L=l.toUpperCase();b=names.find(x=>L.includes(String(x.n).toUpperCase()))||null}
-    if(b&&T.length>=2&&!out.some(r=>r.b.s===b.s))out.push({b,T});else if(T.length>=2&&!b)miss.push(l.slice(0,40))}
-  return{rows:out,miss}}
+    const sn=!b&&l.match(SN);if(b||sn){close();cur={b,T:[],hd:null,l:((sn?sn[0]:b.s)+" "+l.replace(SN,"").trim().slice(0,30)).trim()}}
+    else if(T.length>=2||!cur){const L=l.toUpperCase(),nb=names.find(x=>L.includes(String(x.n).toUpperCase()));if(nb){close();cur={b:nb,T:[],hd:null,l:l.slice(0,40)}}}
+    if(cur){cur.T.push(...T);const h=l.match(/(?<![\d.])[0-2]\.\d{4}(?![\d.])/);if(h&&cur.hd==null)cur.hd=parseFloat(h[0])}}
+  close();return{rows:out,miss,oth}}
 function protFit(rows,D0){const nc=Math.max(0,...rows.map(r=>r.T.length)),res=[];
-  for(let i=0;i<nc;i++)for(let j=0;j<nc;j++){if(i===j)continue;const R=rows.filter(r=>r.T[i]>0&&r.T[j]>0).map(r=>({b:r.b,E:r.T[i],C:r.T[j]}));if(R.length<3||R.length<rows.length*.7)continue;
+  for(let i=0;i<nc;i++)for(let j=0;j<nc;j++){if(i===j)continue;const R=rows.filter(r=>r.T[i]>0&&r.T[j]>0).map(r=>({b:r.b,E:r.T[i],C:r.T[j],hd:r.hd}));if(R.length<3||R.length<rows.length*.7)continue;
     for(const m in ORC_M){const O=ORC_M[m];let fit=null;
       if(O.tot){const Q=R.filter(r=>O.tot(r.b));if(Q.length<3)continue;const e=Q.map(r=>Math.abs(r.E*O.tot(r.b)-r.C));fit={err:pctl(e,.5),n:Q.length,R:Q,calc:r=>r.E*O.tot(r.b)}}
       else if(O.tod){const Q=R.filter(r=>O.tod(r.b));if(Q.length<3)continue;const xs=Q.map(r=>O.tod(r.b)),ys=Q.map(r=>r.E-r.C),mx=xs.reduce((a,v)=>a+v,0)/xs.length,my=ys.reduce((a,v)=>a+v,0)/ys.length;
@@ -1248,19 +1252,19 @@ function protFit(rows,D0){const nc=Math.max(0,...rows.map(r=>r.T.length)),res=[]
     const e0=res[0].err,k=res.reduce((bi,f,x)=>f.err<=e0+1&&f.n>res[bi].n?x:bi,0);if(k)res.unshift(res.splice(k,1)[0])}return res}
 function protCmp(){S.orcProt=$("oProt").value;save();const P=protParse(S.orcProt),el=$("oProtRes");
   if(P.rows.length<3){el.innerHTML='<p class="note">Atpazītas '+P.rows.length+' jahtas ar sertifikātu un vismaz diviem laikiem — vajag ≥ 3.'+(P.miss.length?" Bez sertifikāta: "+P.miss.map(esc).join("; ")+".":"")+'</p>';return}
-  const tod=protFit(P.rows,0).find(f=>f.D),D0=orcDist()>0?orcDist():tod?tod.D:0,F=protFit(P.rows,D0);if(!F.length){el.innerHTML='<p class="note">Neizdevās atrast braukšanas un labotā laika kolonnas.</p>';return}
+  const pm=String(S.orcProt).match(/(\d+(?:[.,]\d+)?)\s*NM\b/i),pD=pm?parseFloat(pm[1].replace(",",".")):0,D0=pD>0?pD:orcDist()>0?orcDist():0,F=protFit(P.rows,D0);if(!F.length){el.innerHTML='<p class="note">Neizdevās atrast braukšanas un labotā laika kolonnas.</p>';return}
   const best=F[0],seen=new Set(),alt=F.filter(f=>{if(seen.has(f.m))return false;seen.add(f.m);return true}).slice(1,3),O=ORC_M[best.m],me=myCert();
   const st=best.err<=2?'<b style="color:var(--good)">✓ Lietotnes aprēķins sakrīt</b>':best.err<=15?'<b style="color:var(--warn)">≈ Gandrīz sakrīt</b>':'<b style="color:var(--bad)">✗ Neviena metode precīzi neatbilst</b>';
-  let h='<p class="note">'+st+': <b>'+O.l+'</b>, vidējā novirze '+dec(best.err,1)+' s ('+best.n+' jahtas'+(best.D?", distance "+dec(best.D,2)+" NM"+(best.m.startsWith("tod")?" no protokola":""):"")+(best.W!=null?", scoring wind "+dec(best.W,1)+" kn":"")+'). '+(alt.length?"Nākamās: "+alt.map(f=>ORC_M[f.m].l+" "+dec(f.err,0)+" s").join(", ")+". ":"")+(best.err>15?"Iespējams, protokolā citi sertifikāti vai rīkotāja koeficienti.":"")+
+  let h='<p class="note">'+st+': <b>'+O.l+'</b>, vidējā novirze '+dec(best.err,1)+' s ('+best.n+' jahtas'+(pD>0||best.m.startsWith("tod")?", distance "+dec(pD>0?pD:best.D,2)+" NM no protokola":O.pcs&&D0>0?", distance "+dec(D0,2)+" NM no lietotnes distances":"")+(best.W!=null?", scoring wind "+dec(best.W,1)+" kn":"")+'). '+(alt.length?"Nākamās: "+alt.map(f=>ORC_M[f.m].l+" "+dec(f.err,0)+" s").join(", ")+". ":"")+(best.err>15?"Iespējams, protokolā citi sertifikāti vai rīkotāja koeficienti.":"")+
     (best.m!==orcMeth()||(best.D&&Math.abs(best.D-orcDist())>.01)?' <button class="small" id="oProtUse">Lietot šo metodi</button>':"")+'</p>';
-  const R=[...best.R].sort((a,b)=>a.C-b.C),mine=me&&R.find(r=>r.b.s===me.s);let slope=null;
-  if(mine){const g=d=>{const X=orcScore([{id:"me",b:mine.b,E:mine.E+d},{id:"x",b:R.find(r=>r!==mine).b,E:R.find(r=>r!==mine).E}],best.m,best.D||D0);if(X.err)return null;const y=id=>X.rows.find(r=>r.id===id).C;return y("me")-y("x")};const a=g(0),b=g(-20);if(a!=null&&b!=null)slope=(a-b)/20}
-  const Dd=best.D||D0;
-  h+='<div class="tblwrap"><table class="pol sailt"><tr><th>#</th><th>Jahta</th><th>Labotais</th><th>Lietotnē</th><th>Man</th></tr>'+R.map((r,k)=>{const dv=best.calc(r)-r.C,ms=mine&&r!==mine&&slope>.01?(r.C-mine.C)/slope:null;
-    return'<tr'+(r===mine?' style="font-weight:800"':'')+'><td>'+(k+1)+'</td><td style="text-align:left;max-width:7.5em;overflow:hidden;text-overflow:ellipsis">'+esc(r.b.n)+'</td><td>'+hmsS(r.C)+'</td><td style="color:'+(Math.abs(dv)<=2?"var(--good)":Math.abs(dv)<=15?"var(--warn)":"var(--bad)")+'">'+(Math.abs(dv)<.5?"0":(dv>0?"+":"−")+dec(Math.abs(dv),0))+' s</td><td style="color:'+(ms==null?"inherit":ms>=0?"var(--good)":"var(--bad)")+'">'+(ms==null?"":(ms>=0?"+":"−")+mmss(Math.abs(ms)*1000)+(Dd>0?"<br><small>"+dec(Math.abs(ms)/Dd,0)+" s/NM</small>":""))+'</td></tr>'}).join("")+'</table></div>';
+  const R=[...best.R,...P.oth.filter(o=>o.T[best.i]>0&&o.T[best.j]>0).map(o=>({b:null,nm:o.n,E:o.T[best.i],C:o.T[best.j]}))].sort((a,b)=>a.C-b.C),mine=me&&R.find(r=>r.b&&r.b.s===me.s),RB=R.filter(r=>r.b);let slope=null;
+  if(mine){const g=d=>{const X=orcScore([{id:"me",b:mine.b,E:mine.E+d},{id:"x",b:RB.find(r=>r!==mine).b,E:RB.find(r=>r!==mine).E}],best.m,best.D||D0);if(X.err)return null;const y=id=>X.rows.find(r=>r.id===id).C;return y("me")-y("x")};const a=g(0),b=g(-20);if(a!=null&&b!=null)slope=(a-b)/20}
+  const Dd=pD>0?pD:best.m.startsWith("tod")?best.D:0,hdx=r=>O.tot&&r.b&&r.hd!=null&&O.tot(r.b)&&Math.abs(r.hd-O.tot(r.b))>.0005,bad=R.filter(hdx);
+  h+='<div class="tblwrap"><table class="pol sailt"><tr><th>#</th><th>Jahta</th><th>Labotais</th><th>Lietotnē</th><th>Man</th></tr>'+R.map((r,k)=>{const dv=r.b?best.calc(r)-r.C:null,ms=mine&&r!==mine&&slope>.01?(r.C-mine.C)/slope:null;
+    return'<tr'+(r===mine?' style="font-weight:800"':'')+'><td>'+(k+1)+'</td><td style="text-align:left;max-width:7.5em;overflow:hidden;text-overflow:ellipsis">'+(r.b?esc(r.b.n)+(hdx(r)?" ⚠":""):'<span style="color:var(--muted)">'+esc(r.nm)+'</span>')+'</td><td>'+hmsS(r.C)+'</td>'+(dv==null?'<td><small>nav sert.</small></td>':'<td style="color:'+(Math.abs(dv)<=2?"var(--good)":Math.abs(dv)<=15?"var(--warn)":"var(--bad)")+'">'+(Math.abs(dv)<.5?"0":(dv>0?"+":"−")+dec(Math.abs(dv),0))+' s</td>')+'<td style="color:'+(ms==null?"inherit":ms>=0?"var(--good)":"var(--bad)")+'">'+(ms==null?"":(ms>=0?"+":"−")+hmsS(Math.abs(ms))+(Dd>0?"<br><small>"+dec(Math.abs(ms)/Dd,0)+" s/NM</small>":""))+'</td></tr>'}).join("")+'</table></div>';
   const ahead=mine?R.indexOf(mine):-1;
-  h+='<p class="note">'+(mine?"Mūsu vieta: <b>"+(ahead+1)+". no "+R.length+"</b>"+(ahead>0&&slope>.01?" — līdz "+(ahead)+". vietai vajadzēja "+mmss((mine.C-R[ahead-1].C)/slope*1000)+" ātrāk":"")+". ":me?"Mūsu jahta ("+esc(me.s)+") protokolā nav atrasta. ":"Mana jahta nav izvēlēta. ")+
-    "<b>Lietotnē</b> — lietotnes labotā laika novirze no protokola. <b>Man</b> — cik braukšanas laika mums vajadzēja atgūt (−), lai apsteigtu šo jahtu, vai cik bija rezerve (+)"+(Dd>0?", arī sekundēs uz NM":"")+"."+(P.miss.length?" Bez sertifikāta ("+P.miss.length+"): "+P.miss.slice(0,4).map(esc).join("; ")+".":"")+'</p>';
+  h+='<p class="note">'+(mine?"Mūsu vieta: <b>"+(ahead+1)+". no "+R.length+"</b>"+(ahead>0&&slope>.01?" — līdz "+(ahead)+". vietai vajadzēja "+hmsS((mine.C-R[ahead-1].C)/slope)+" ātrāk":"")+". ":me?"Mūsu jahta ("+esc(me.s)+") protokolā nav atrasta. ":"Mana jahta nav izvēlēta. ")+
+    "<b>Lietotnē</b> — lietotnes labotā laika novirze no protokola. <b>Man</b> — cik braukšanas laika mums vajadzēja atgūt (−), lai apsteigtu šo jahtu, vai cik bija rezerve (+)"+(Dd>0?", arī sekundēs uz NM":"")+"."+(bad.length?" ⚠ Protokolā cits ToT nekā lietotnes sertifikātā: "+bad.map(r=>esc(r.b.n)+" "+dec(r.hd,4)+" (lietotnē "+dec(O.tot(r.b),4)+", sert. "+esc(r.b.c)+" izdots "+esc(r.b.d)+")").join("; ")+" — sertifikāts mainīts pēc sacensībām vai nav atjaunināts.":"")+(P.miss.length?" Bez sertifikāta ("+P.miss.length+"): "+P.miss.slice(0,4).map(esc).join("; ")+".":"")+'</p>';
   el.innerHTML=h;const b=$("oProtUse");if(b)b.onclick=()=>{S.orcM=best.m;if(best.D&&!(S.orcDist>0&&Math.abs(S.orcDist-best.D)<.01)&&(best.m.startsWith("tod")||!(orcDist()>0)))S.orcDist=+best.D.toFixed(2);save();orcFillSel();protCmp()}}
 $("oProtCmp").onclick=protCmp;
 $("oCalc").onclick=orcCalc;$("oAdd").onclick=()=>{orcReadUI();S.orcRows.push({s:"",t:""});save();orcFillSel()};
@@ -2272,7 +2276,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.15";let updInfo=null;
+const APP_VER="2026-12-03.16";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}

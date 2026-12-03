@@ -1,6 +1,6 @@
 # Regates asistents — funkciju, datu un aprēķinu apraksts
 
-Versija `2026-12-03.15` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
+Versija `2026-12-03.16` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
 
 Saturs:
 1. Kas tas ir un kā darbojas
@@ -140,7 +140,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi: Starts → Stūre �
 - **Metodes:** ToT (All Purpose, Windward/Leeward, Offshore); Triple Number piekrastē un atklātā jūrā (vājš/vidējs/stiprs); ToD (All Purpose, W/L, Offshore); PCS (konstruēta distance, W/L, All Purpose, Offshore).
 - **Sertifikāti:** iebūvēti 47 LAT sertifikāti no ORC datubāzes; papildina vai atjauno ar ORC JSON failu (arī citu valstu jahtas).
 - **Kalkulators:** metode, distance (vai no zīmēm), sava jahta, TWD konstruētai distancei; konkurentu rindas ar braukšanas laiku → vietas, labotie laiki, starpības, PCS scoring wind.
-- **Salīdzināt ar protokolu:** ielīmē rezultātu tabulu (jebkurš teksts ar buru Nr. vai nosaukumu un laikiem) → lietotne atrod braukšanas un labotā laika kolonnas un rīkotāju metodi (✓ sakrīt / ≈ / ✗), ToD gadījumā arī distanci; katrai jahtai lietotnes novirze no protokola un cik braukšanas laika mums vajadzēja atgūt vai bija rezerve (arī s/NM); poga "Lietot šo metodi".
+- **Salīdzināt ar protokolu:** ielīmē rezultātu tabulu (jebkurš teksts ar buru Nr. vai nosaukumu un laikiem) → lietotne atrod braukšanas un labotā laika kolonnas un rīkotāju metodi (✓ sakrīt / ≈ / ✗), ToD gadījumā arī distanci (vai nolasa "… NM" no protokola); jahtas bez sertifikāta iekļautas vietās; ⚠ — protokolā cits ToT nekā lietotnes sertifikātā (sertifikāts mainīts); katrai jahtai lietotnes novirze no protokola un cik braukšanas laika mums vajadzēja atgūt vai bija rezerve (arī s/NM); poga "Lietot šo metodi".
 
 ### 2.8 Braucieni un analīze
 - **Ieraksts** ik 1 s: ar starta signālu, ar pogu vai automātiski (> 2 kn ilgāk par 30 s; beidzas pēc 5 min zem 0,8 kn).
@@ -301,7 +301,7 @@ Līnijas koordinātas ar sākumpunktu PIN: **u** — vienības vektors PIN→RC;
 | **Triple Number** | ToT koeficients vājam, vidējam vai stipram vējam (piekrastē vai atklātā jūrā) |
 | **ToD** | labotais = laiks − (ToD − ātrākās jahtas ToD) × distance |
 | **PCS** | Katrai jahtai scoring wind — vēja ātrums, pie kura tās līkne dod laiks/distance (robežās 4–24 kn); uzvar lielākais W; katrai ToD(W), tad kā ToD (ORC 402.9) |
-| **Protokola salīdzinājums** | Rindā: buru Nr. (1–3 blakus vārdi bez atstarpēm/defisēm) vai garākais jahtas nosaukums; laiki h:mm:ss/mm:ss. Katram kolonnu pārim (braukšanas, labotais) × metodei: ToT — |E·k − C|; ToD — mazākie kvadrāti (E − C) = ToD·D + c → D; PCS — lietotnes aprēķins ar distanci (ievadīta vai no ToD), pēc mediānas nobīdes. Labākā — mazākā mediāna |novirze| (≥ 3 jahtas, ≥ 70 % rindu; 0,5 s robežās vairāk jahtu, tad mazākā laika kolonna). Man jāatgūst = ΔC / dC/dE (lietotnes, −20 s) |
+| **Protokola salīdzinājums** | Ieraksts sākas rindā ar buru Nr. (sertifikātu buru Nr. no 1–3 blakus vārdiem vai paraugs AAA 123) vai jahtas nosaukumu, un tam pieder laiki (h:mm:ss/mm:ss) līdz nākamajam — der arī Manage2Sail kopija, kur viena jahta aizņem vairākas rindas; pirmais skaitlis 0–2,xxxx ierakstā — protokola ToT. Katram kolonnu pārim (braukšanas, labotais) × metodei: ToT — |E·k − C|; ToD — mazākie kvadrāti (E − C) = ToD·D + c → D; PCS — lietotnes aprēķins ar distanci (ievadīta vai no ToD), pēc mediānas nobīdes. Labākā — mazākā mediāna |novirze| (≥ 3 jahtas, ≥ 70 % rindu; 0,5 s robežās vairāk jahtu, tad mazākā laika kolonna). Man jāatgūst = ΔC / dC/dE (lietotnes, −20 s) |
 | **Konstruētā distance** | Posmi no starta līnijas viduspunkta caur zīmēm; katra posma TWA pret TWD; s/NM pēc TWA no sertifikāta līknēm (Beat·cos a kreisējot, Run·|cos a| pa vējam, starp tiem interpolēts) |
 
 ### 4.9 Trims un sasvērums
