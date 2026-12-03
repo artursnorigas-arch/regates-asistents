@@ -420,6 +420,12 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
       <div id="tgtChk"></div>
     </div>
     <div class="card">
+      <h2>Mērķa sasvērums no datiem</h2>
+      <p class="note">Augšvējā katrai ierigošanas tabulas vēja joslai: pie kāda sasvēruma VMG pret polāru bija labākais. „Pieņemt” ieraksta to ierigošanas tabulā (Iestatījumi), un skats Trims to rāda kā mērķi.</p>
+      <button id="bHeelChk">Analizēt</button>
+      <div id="heelChk"></div>
+    </div>
+    <div class="card">
       <h2>Buru izvēle no datiem</h2>
       <p class="note">Salīdzina sniegumu pret polāru katrai burai tajā pašā TWS un TWA (mediāna, vienmērīgi posmi, vismaz 20 punkti). Buru atzīmē skatā Trims ar pogu ⛵. Treknā — labākā; ! — atšķiras no tabulas.</p>
       <button id="bSailChk">Salīdzināt</button>
@@ -1218,7 +1224,7 @@ function autoCert(c){if(c.cert)return;const n=String(c.name||"").trim().toUpperC
 function calPt(x){if(x.src!=="inst"||x.hdg==null)return null;let bsp=x.bsp,tws=x.tws,twa=x.twa,awa=x.awa,aws=x.aws;
     if(x.rbsp!=null&&x.raws!=null&&x.rawa!=null){const c=calAW(x.rbsp*KN,x.raws*KN,x.rawa*D2R,x.heel!=null?x.heel*D2R:null),X=c.aws*Math.sin(c.awa),Y=c.aws*Math.cos(c.awa)-c.stw;
       bsp=c.stw/KN;tws=Math.hypot(X,Y)/KN;twa=Math.atan2(X,Y)/D2R;awa=c.awa/D2R;aws=c.aws/KN}
-    if(bsp==null||tws==null||twa==null)return null;return{t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog,sail:x.sail||null}}
+    if(bsp==null||tws==null||twa==null)return null;return{t:x.t,bsp,tws:tws*twsF(),twa,awa,aws,hdg:x.hdg,sog:x.sog,sail:x.sail||null,heel:x.heel??null}}
 
 function anaPts(o){const out=[];for(const x of o.pts||[]){const p=calPt(x);if(p)out.push(p)}
   /* steady: heading within ±8° over ±10 s, no gaps */
@@ -1391,6 +1397,24 @@ async function tgtCheck(){const P=fullP(),all=(await dbAll()).flatMap(anaPts),re
   h+='<p class="note">'+(all.length?all.length+" vienmērīgi punkti. ":"Nav braucienu ar B&amp;G datiem. ")+(big.length?"Savs VMG optimums atšķiras no ORC mērķa: "+big.map(x=>(x.md==="dn"?"aizvējā ":"augšvējā ")+x.r.w+" kn "+Math.round(x.r.opt)+"° (ORC "+Math.round(x.r.tg.ang)+"°)").join("; ")+". Pirms mainīt stūrēšanu, pārbaudi kalibrāciju (TWA kļūda dod tādu pašu nobīdi).":"")+' Savs optimums — parabolas virsotne VMG(TWA), ja braukts vismaz 8° plašumā.</p>';
   $("tgtChk").innerHTML=h}
 $("bTgtChk").onclick=tgtCheck;
+/* ---------- target heel from data ----------
+   Per rig band (S.rig), steady upwind points (|TWA| ≤ beat+12°) with heel: VMG % of polar VMG (at each point's own TWS, so the
+   wind strength inside the band is normalised). Optimum = vertex of a parabola VMG%(|heel|) when concave, inside p10–p90 and the
+   heel spread ≥ 4°; otherwise the 2° heel bin with the best median (≥ 20 points). */
+let heelSug=null;
+async function heelCheck(){const R=S.rig||[],all=(await dbAll()).flatMap(anaPts).filter(p=>p.heel!=null&&Math.abs(p.twa)<=target(p.tws).ang+12);heelSug={};
+  const rows=R.map((b,i)=>{const pts=all.filter(p=>rigBand(p.tws)===i);if(pts.length<30)return{b,i,n:pts.length};const H=pts.map(p=>Math.abs(p.heel)),V=pts.map(p=>p.bsp*Math.cos(Math.abs(p.twa)*D2R)/target(p.tws).vmg*100);
+    const lo=pctl(H,.1),hi=pctl(H,.9);let opt=null,how="";if(hi-lo>=4){const f=qfit(H,V);if(f&&f.c<0){const x=f.m-f.b/(2*f.c);if(x>=lo&&x<=hi){opt=x;how="parabola"}}}
+    const bins={};pts.forEach((p,k)=>{const q=Math.floor(H[k]/2)*2;(bins[q]=bins[q]||[]).push(V[k])});const bb=Object.entries(bins).filter(([,v])=>v.length>=20).map(([q,v])=>({q:+q,m:pctl(v,.5)})).sort((a,c)=>c.m-a.m);
+    if(opt==null&&bb.length>=2){opt=bb[0].q+1;how="labākā 2° josla"}const vAt=opt==null?null:pctl(V.filter((v,k)=>Math.abs(H[k]-opt)<=1.5),.5);
+    if(opt!=null&&Math.abs(Math.round(opt)-b.heel)>=1)heelSug[i]=Math.round(opt);return{b,i,n:pts.length,opt,how,vAt,lo,hi,med:pctl(H,.5),vm:pctl(V,.5),bins:bb.sort((a,c)=>a.q-c.q)}});
+  let h='<div class="tblwrap"><table class="pol sailt"><tr><th>TWS</th><th>Mērķis</th><th>Braukts</th><th>Labākais</th><th>VMG</th><th>n</th></tr>'+rows.map(r=>r.opt===undefined?'<tr><td>'+rigName(r.b)+'</td><td>'+r.b.heel+'°</td><td colspan="4"><small>'+(r.n?r.n+" punkti — par maz":"nav datu")+'</small></td></tr>'
+    :'<tr><td>'+rigName(r.b)+'</td><td>'+r.b.heel+'°</td><td>'+Math.round(r.med)+'° <small>('+Math.round(r.lo)+'–'+Math.round(r.hi)+')</small></td><td>'+(r.opt!=null?'<b'+(heelSug[r.i]!=null?' style="color:var(--warn)"':'')+'>'+Math.round(r.opt)+'°</b>':'<small>–</small>')+'</td><td>'+Math.round(r.vAt!=null?r.vAt:r.vm)+'%</td><td><small>'+r.n+'</small></td></tr>').join("")+'</table></div>';
+  const det=rows.filter(r=>r.bins&&r.bins.length>=2).map(r=>'<b>'+rigName(r.b)+':</b> '+r.bins.map(x=>x.q+'–'+(x.q+2)+'° '+Math.round(x.m)+'%').join(" · ")).join("<br>");
+  const ns=Object.keys(heelSug).length;
+  h+='<p class="note">'+(all.length?all.length+" vienmērīgi augšvēja punkti ar sasvērumu. ":"Nav augšvēja braucienu ar sasvērumu (B&amp;G vai nostiprināts telefons). ")+(det?"VMG pa sasvēruma joslām:<br>"+det+"<br>":"")+"Labākais — parabolas virsotne VMG(sasvērums), ja braukts vismaz 4° plašumā; citādi labākā 2° josla. Lielāks sasvērums bieži nāk ar brāzmām, tāpēc VMG rēķināts pret polāru pie tā brīža TWS."+(ns?' <button class="small" id="bHeelAcc">Pieņemt '+ns+' mērķ'+(ns===1?"i":"us")+'</button>':"")+'</p>';
+  $("heelChk").innerHTML=h;const b=$("bHeelAcc");if(b)b.onclick=()=>{for(const i in heelSug)S.rig[i].heel=heelSug[i];save();renderRigTab();heelCheck().then(()=>{$("heelChk").insertAdjacentHTML("beforeend",'<p class="note">✓ Ierigošanas tabula atjaunināta.</p>')})}}
+$("bHeelChk").onclick=heelCheck;
 $("bOwnPol").onclick=ownPolar;$("bCalChk").onclick=calCheck;
 $("bOrc").onclick=()=>{const g=(id,d)=>{const v=parseFloat(String($(id).value).replace(",","."));return isFinite(v)?v:d};
   S.tws=Math.max(0,g("sTws",S.tws));S.leeway=g("sLee",S.leeway);S.twsK=Math.max(.7,Math.min(1.3,g("sTwsK",S.twsK||1)));S.curSet=wrap360(g("sCurSet",S.curSet));S.curKn=Math.max(0,g("sCurKn",S.curKn));S.polar.name=$("sPolName").value;save();renderMark();$("setMsg").textContent="ORC iestatījumi saglabāti."};
@@ -2125,7 +2149,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.10";let updInfo=null;
+const APP_VER="2026-12-03.11";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
