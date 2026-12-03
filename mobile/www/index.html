@@ -1183,8 +1183,13 @@ function orcLive(c,M){const me=myCert(),th=certBy(c.cert);if(!S.raceStart||!me||
   else if(O.tod){const a=O.tod(me),b=O.tod(th);if(!a||!b)return null;f=b/a}
   else{const a=pcsCurve(me,O.pcs),b=pcsCurve(th,O.pcs);if(!a||!b)return null;f=itp(ORC_WS,b,tw)/itp(ORC_WS,a,tw)}
   const Em=(S.finished&&S.finT?S.finT:now)-S.raceStart+M.myT*1000,Et=now-S.raceStart+M.thT*1000*f;
-  const R=orcScore([{id:"me",b:me,E:Em/1000},{id:"th",b:th,E:Et/1000}],meth,D);if(R.err)return null;
-  const g=id=>R.rows.find(r=>r.id===id);return{dC:g("th").C-g("me").C,meth}}
+  /* corrected gap (+ = I am ahead) for my / competitor's elapsed shifted by a s / b s */
+  const gap=(a,b)=>{const R=orcScore([{id:"me",b:me,E:Em/1000+a},{id:"th",b:th,E:Et/1000+b}],meth,D);if(R.err)return null;const g=id=>R.rows.find(r=>r.id===id);return g("th").C-g("me").C};
+  const dC=gap(0,0);if(dC==null)return null;const out={dC,meth};
+  /* required time: elapsed seconds I may still lose (+) or must gain (−) before the corrected gap is 0; slope from +20 s (works for PCS too) */
+  if(!S.finished){const g2=gap(20,0),sl=g2==null?null:(dC-g2)/20;if(sl>.01){out.res=dC/sl;out.deadline=now+(M.myT+out.res)*1000;if(M.myD>100)out.spm=out.res/(M.myD/1852)}}
+  else if(M.thT>0){const g2=gap(0,20),sl=g2==null?null:(g2-dC)/20;if(sl>.01)out.thDeadline=now+(M.thT*f-dC/sl)*1000}
+  return out}
 function orcFillSel(){const F=fleet(),opt=sel=>F.map(b=>'<option value="'+esc(b.s)+'"'+(b.s===sel?" selected":"")+'>'+esc(b.n+" · "+b.s)+'</option>').join("");
   $("oMeth").innerHTML=Object.entries(ORC_M).map(([k,m])=>'<option value="'+k+'"'+(k===orcMeth()?" selected":"")+'>'+m.l+'</option>').join("");
   const me=myCert();$("oMe").innerHTML=opt(me&&me.s);$("oDist").value=S.orcDist>0?dec(S.orcDist,2):"0";$("oTwd").value=S.orcTwd!=null?Math.round(S.orcTwd):"";
@@ -1215,7 +1220,10 @@ $("oFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new File
     S.fleet=F.concat(add);save();orcFillSel();$("oFleet").textContent="Ielādēti "+add.length+" sertifikāti; kopā "+S.fleet.length+"."}catch(x){$("oFleet").textContent="Nevar nolasīt — vajag ORC DownRMS JSON failu."}};rd.readAsText(f)};
 function orcCardRow(c,M){const th=certBy(c.cert);if(!th)return'<p class="note">ORC: konkurentam nav piesaistīts sertifikāts (zemāk).</p>';
   const o=orcLive(c,M),m=ORC_M[orcMeth()].l;if(!o)return'<p class="note">ORC '+esc(th.n)+' · '+m+': labotais laiks pēc starta'+(S.raceStart?" (vajag distanci un vēju)":"")+'.</p>';
-  return'<div class="grid"><div class="ro"><span class="k">Labotais laiks (ORC)</span><span class="cgap '+(o.dC>=0?"good":"bad")+'">'+(o.dC>=0?"+":"−")+mmss(Math.abs(o.dC)*1000)+'</span><span class="u">'+esc(m)+'</span></div><div class="ro"><span class="k">Sertifikāts</span><span class="v">'+esc(th.s)+'</span><span class="u">'+esc(th.c)+'</span></div></div>'}
+  return'<div class="grid"><div class="ro"><span class="k">Labotais laiks (ORC)</span><span class="cgap '+(o.dC>=0?"good":"bad")+'">'+(o.dC>=0?"+":"−")+mmss(Math.abs(o.dC)*1000)+'</span><span class="u">'+esc(m)+'</span></div>'+orcResRow(o)+'<div class="ro"><span class="k">Sertifikāts</span><span class="v">'+esc(th.s)+'</span><span class="u">'+esc(th.c)+'</span></div></div>'}
+function orcResRow(o){const clk=t=>new Date(t).toTimeString().slice(0,8);
+  if(o.res!=null)return'<div class="ro"><span class="k">'+(o.res>=0?"Rezerve":"Jāatgūst")+'</span><span class="cgap '+(o.res>=0?"good":"bad")+'">'+(o.res>=0?"+":"−")+mmss(Math.abs(o.res)*1000)+'</span><span class="u">'+(o.spm!=null?dec(Math.abs(o.spm),0)+" s/NM · ":"")+"finišs līdz "+clk(o.deadline)+'</span></div>';
+  if(o.thDeadline!=null)return o.thDeadline<Date.now()?'<div class="ro"><span class="k">Konkurents</span><span class="cgap good">✓</span><span class="u">pēc ORC vairs nevar uzvarēt</span></div>':'<div class="ro"><span class="k">Konkurentam jāfinišē</span><span class="v">'+clk(o.thDeadline)+'</span><span class="u">lai uzvarētu pēc ORC</span></div>';return""}
 function renderCompCerts(){const F=fleet();$("compCerts").innerHTML=S.comp.length?'<p class="note">ORC sertifikāts labotā laika starpībai:</p>'+S.comp.map((c,i)=>'<label>'+esc(c.name||c.mmsi)+'<select data-cc="'+i+'"><option value="">—</option>'+F.map(b=>'<option value="'+esc(b.s)+'"'+(b.s===c.cert?" selected":"")+'>'+esc(b.n+" · "+b.s)+'</option>').join("")+'</select></label>').join(""):""}
 $("compCerts").onchange=e=>{const i=e.target.dataset.cc;if(i==null)return;S.comp[+i].cert=e.target.value||null;save()};
 function autoCert(c){if(c.cert)return;const n=String(c.name||"").trim().toUpperCase();const b=n&&fleet().find(b=>String(b.n).toUpperCase()===n);if(b)c.cert=b.s}
@@ -1528,7 +1536,7 @@ function compMetrics(mmsi){const a=live.ais[mmsi],me=pos(),v=velocity(),W0=twd()
   if(W0&&a.cog!=null)out.board=diff(W0.v,a.cog)>=0?"S":"P";
   compLegTick(a);
   const mine=me&&!S.finished?remFrom(me,S.leg,markCalc&&markCalc.cur):null,theirs=remFrom(p,a.leg!=null?a.leg:S.leg,out.board);
-  out.myT=mine?mine.T:S.finished?0:null;out.thT=theirs?theirs.T:null;
+  out.myT=mine?mine.T:S.finished?0:null;out.myD=mine?mine.D:S.finished?0:null;out.thT=theirs?theirs.T:null;
   if(mine&&theirs){out.gapT=theirs.T-mine.T;out.gapD=theirs.D-mine.D;out.legDiff=(a.leg!=null?a.leg:S.leg)-S.leg;
     const now=Date.now(),g=a.gaps;if(!g.length||now-g[g.length-1].t>=5000){g.push({t:now,v:out.gapT});if(g.length>72)g.shift()}
     const old=g.find(x=>now-x.t<=180000);if(old&&now-old.t>=30000)out.trend=(out.gapT-old.v)/((now-old.t)/60000)}
@@ -2149,7 +2157,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.11";let updInfo=null;
+const APP_VER="2026-12-03.12";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}

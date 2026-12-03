@@ -1,6 +1,6 @@
 # Regates asistents — funkciju, datu un aprēķinu apraksts
 
-Versija `2026-12-03.11` (gala stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
+Versija `2026-12-03.12` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
 
 Saturs:
 1. Kas tas ir un kā darbojas
@@ -133,6 +133,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi: Starts → Stūre �
 - AIS mērķi nāk no Signal K (B&G AIS caur ESP32). Līdz 3 izvēlētiem konkurentiem.
 - **Kartīte:** starpība laikā un ceļā līdz finišam; par cik zīmēm apsteidz vai atpaliek; tendence s/min (3 min); SOG, COG un halze abiem.
 - **"Labotais laiks (ORC)":** paredzētā starpība pēc ORC labotā laika (+ = tu priekšā). Konkurenta sertifikāts piesaistās automātiski pēc nosaukuma vai izvēlas sarakstā.
+- **"Rezerve" / "Jāatgūst":** cik braukšanas sekundes vēl drīksti zaudēt (vai cik jāatgūst), lai pēc ORC būtu priekšā; s/NM uz atlikušo distanci un pulksteņa laiks, līdz kuram jāfinišē. Pēc sava finiša — līdz kuram laikam konkurentam jāfinišē, lai uzvarētu (vai "vairs nevar uzvarēt").
 - Konkurenti redzami arī starta panelī.
 
 ### 2.7 ORC labotais laiks (Braucieni)
@@ -287,6 +288,7 @@ Līnijas koordinātas ar sākumpunktu PIN: **u** — vienības vektors PIN→RC;
 ### 4.7 Konkurenti (AIS)
 - **Starpība laikā** = konkurenta atlikušais laiks līdz finišam − tavs; abus rēķina ar tavas laivas polāru un to pašu distanci.
 - **Starpība ceļā** — tāpat, metros. **Tendence** — starpības izmaiņa 3 min → s/min.
+- **Rezerve (prasītais laiks):** labotā starpība dC pārrēķināta braukšanas sekundēs: rezerve = dC / slīpums, kur slīpums = labotās starpības izmaiņa, ja tavam laikam pieskaita 20 s (ToT — tavs ToT koeficients, ToD — 1, PCS — skaitliski). s/NM = rezerve / atlikušās jūdzes. Finiša termiņš = tagad + paredzētais atlikušais laiks + rezerve.
 - **ORC labotā starpība:** paredzamais braukšanas laiks abiem (līdz šim + atlikušais); konkurenta atlikušo pārrēķina ar abu sertifikātu koeficientu attiecību pie esošā TWS (ToT, ToD vai PCS līknes); tad abiem labotais laiks ar izvēlēto metodi; + = tu priekšā.
 
 ### 4.8 ORC labotais laiks
@@ -381,6 +383,8 @@ Pēc brauciena: zaudējumu bilances rinda **"Starts"** = attālums aiz līnijas 
 ### 5.5 Konkurenti un ORC labotais laiks
 | Rādītājs | Lēmums |
 |---|---|
+| Rezerve s/NM liela (piem. > 20 s/NM) | Vari atļauties drošāku taktiku un manevrus; katrs manevrs maksā ~halzes zudumu no rezerves |
+| Jāatgūst N s/NM | Tik daudz jāiegūst uz katru atlikušo jūdzi: ja tas pārsniedz to, ko dod ātrums (dažas s/NM), vajag vēju vai pusi — risks |
 | Labotā starpība + un tendence ▲ | Tu priekšā pēc ORC un iegūsti: sedz konkurentu, neriskē |
 | Labotā starpība + bet tendence ▼ | Konkurents tuvojas: sedz viņa pusi, ja viņš ir otrā pusē, apsver halzi uz viņu |
 | Labotā starpība − | Jāiegūst: meklē citu vēju vai pusi (riskantāka stratēģija) |
