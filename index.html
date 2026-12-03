@@ -140,6 +140,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
 .shead{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-num);font-size:18px;letter-spacing:.08em;text-transform:uppercase}
 .shead button{flex:0 0 auto;width:56px;min-height:48px;background:var(--i-btn);color:var(--i-fg);border:1px solid var(--i-seg);font-size:22px}
 .ssec{display:flex;flex-direction:column;gap:6px}.ssec[hidden]{display:none}
+.reph{grid-column:1/-1;margin:10px 0 0;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .srow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sheet .ssec button{min-height:60px;background:var(--i-btn);color:var(--i-fg);border:1px solid var(--i-seg);font-family:var(--f-num);font-size:19px;letter-spacing:.05em}
 .sheet .ssec button.red,.sheet .ssec button.arm{color:var(--i-red);border-color:var(--i-red)}.sheet .ssec button.on{border-color:var(--i-grn);color:var(--i-grn)}
@@ -188,6 +189,7 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
         <div class="shead"><b>Darbības</b><button id="shX" aria-label="Aizvērt">✕</button></div>
         <div class="ssec" id="shSeq"><span class="il">Starta procedūra</span><button id="shNew">↺ Jauns starts</button></div>
         <div class="ssec" id="shRec"><span class="il" id="shRecL">Ieraksts</span><button id="shStop" class="red">■ STOP un saglabāt</button></div>
+        <div class="ssec" id="shMk"><span class="il" id="shMkL">Zīmes — uzņem šeit (GPS)</span><div class="srow2"><button id="shMkCur">📍 Mērķa zīme</button><button id="shMkNew">＋ Jauna zīme</button></div><div class="srow2"><button id="shFin1">🏁 Finišs 1</button><button id="shFin2">🏁 Finišs 2</button></div></div>
         <div class="ssec"><span class="il">Ekrāns</span><div class="srow2"><button id="shFull">⤢ Pilnekrāns</button><button id="shDay">☀ Dienas režīms</button></div></div>
       </div>
     </div>
@@ -354,7 +356,8 @@ details summary{cursor:pointer;font-weight:600;padding-block:6px}
       <h2>Ieraksts</h2>
       <p class="note" id="recState">–</p>
       <div class="row"><button class="primary" id="bRecStart">Sākt ierakstu tagad</button><button class="danger" id="bRecStop">STOP un saglabāt</button></div>
-      <p class="note">Ieraksts sākas automātiski ar starta signālu. STOP saglabā braucienu šajā telefonā; to var eksportēt kā CSV, JSON vai GPX un atvērt analīzes programmā.</p>
+      <label class="check"><input type="checkbox" id="sAutoRec">Automātisks ieraksts: sākas, kad ātrums > 2 kn ilgāk par 30 s; beidzas pēc 5 min stāvēšanas</label>
+      <p class="note">Ieraksts sākas automātiski arī ar starta signālu. STOP saglabā braucienu šajā telefonā; to var eksportēt kā CSV, JSON vai GPX un atvērt analīzes programmā.</p>
     </div>
     <div class="card">
       <h2>Saglabātie braucieni</h2>
@@ -657,10 +660,10 @@ function dbPut(o){return new Promise(res=>{if(!idb){memSess[o.id]=o;return res()
 function dbAll(){return new Promise(res=>{if(!idb)return res(Object.values(memSess));try{const rq=idb.transaction("sess").objectStore("sess").getAll();rq.onsuccess=()=>res(rq.result||[]);rq.onerror=()=>res(Object.values(memSess))}catch(e){res(Object.values(memSess))}})}
 function dbDel(id){return new Promise(res=>{delete memSess[id];if(!idb)return res();try{const tx=idb.transaction("sess","readwrite");tx.objectStore("sess").delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
 function recEvent(e,data){if(REC.on)REC.ev.push(Object.assign({t:Date.now(),e},data||{}))}
-function recStart(t){if(REC.on)return;REC.on=true;REC.start=t||Date.now();REC.id="r"+REC.start;REC.pts=[];REC.ev=[{t:REC.start,e:"starts"}];REC.last=0;tackReset();addLog("Ieraksts sākts");recSaveDraft()}
+function recStart(t,auto){if(REC.on)return;REC.on=true;REC.auto=!!auto;REC.start=t||Date.now();REC.id="r"+REC.start;REC.pts=[];REC.ev=[{t:REC.start,e:"starts"}];REC.last=0;tackReset();addLog("Ieraksts sākts");recSaveDraft()}
 function sessObj(status){return{id:REC.id,start:REC.start,end:Date.now(),status,boat:(S.polar&&S.polar.name)||"",course:S.order.slice(),pts:REC.pts,ev:REC.ev}}
 function recSaveDraft(){if(REC.on)dbPut(sessObj("recording"))}
-async function recStop(reason){if(!REC.on)return;REC.ev.push({t:Date.now(),e:reason||"stop"});const o=sessObj("done");REC.on=false;await dbPut(o);addLog("Brauciens saglabāts ("+hms(o.end-o.start)+")");selSess=o.id;if(!$("p-log").hidden)renderLogTab()}
+async function recStop(reason){if(!REC.on)return;REC.ev.push({t:Date.now(),e:reason||"stop"});const o=sessObj("done");REC.on=false;REC.auto=false;await dbPut(o);addLog("Brauciens saglabāts ("+hms(o.end-o.start)+")"+(o.ev.some(e=>e.e==="šāviens")?" — atskaite cilnē Braucieni":""));selSess=o.id;if(!$("p-log").hidden)renderLogTab()}
 function recTick(now){let hp_,c_;if(!REC.on)return;const p=pos();if(!p||now-REC.last<1000)return;REC.last=now;const v=velocity(),sh=tackShift(),w=twd();
   REC.pts.push({t:now,lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),sog:v?+(len(v)/KN).toFixed(2):null,cog:v&&len(v)>.3?Math.round(brg(v)):null,dev:sh?Math.round(sh.dev):null,lift:sh&&sh.lift!=null?Math.round(sh.lift):null,twd:w?Math.round(w.v):null,tack:TK.side,heel:(hp_=heelPitch())?Math.round(hp_.heel):null,pitch:hp_?Math.round(hp_.pitch):null,comp:(c_=compassNow())!=null?Math.round(c_):null,mnt:S.mounted?1:0,...recInst(now)})}
 /* instrument and performance fields of a recorded point (null when not available) */
@@ -668,11 +671,33 @@ function recInst(now){const I=live.inst&&now-live.inst.t<5000?live.inst:null,P=l
   return{bsp:r(I&&I.bsp,2),aws:r(I&&I.aws,1),awa:r(I&&I.awa,0),tws:r(I&&I.tws,1),twa:r(I&&I.twa,0),hdg:r(I&&I.hdg,0),
     perf:r(P&&P.pct,1),tbsp:r(P&&P.pol,2),src:I?I.src:P?P.src:null}}
 setInterval(recSaveDraft,30000);
+/* automatic recording: starts after 30 s above 2 kn, stops after 5 min below 0.8 kn (only if it started automatically). Not in simulation. */
+const AREC={fast:0,slow:0};
+function autoRecTick(now){if(S.autoRec===false||S.sim)return;const v=velocity(),k=v?len(v)/KN:0,p=pos();if(!p||now-p.t>5000)return;
+  if(!REC.on){if(k>2){if(!AREC.fast)AREC.fast=now;if(now-AREC.fast>=30000){recStart(now-30000,true);addLog("Ieraksts sākts automātiski ("+dec(k,1)+" kn)");AREC.slow=0}}else AREC.fast=0;return}
+  AREC.fast=0;if(!REC.auto||S.seq.running&&CLK.after==null)return;
+  if(k<.8){if(!AREC.slow)AREC.slow=now;if(now-AREC.slow>=300000){AREC.slow=0;recStop("auto-apstāšanās")}}else AREC.slow=0}
 $("bRecStart").onclick=()=>{recStart(Date.now());renderLogTab()};
 let stopArmL=0;
 $("bRecStop").onclick=()=>{const n=Date.now();if(n-stopArmL>3000){stopArmL=n;$("bRecStop").textContent="Spied vēlreiz, lai saglabātu";setTimeout(()=>$("bRecStop").textContent="STOP un saglabāt",3000);return}recStop("stop");$("bRecStop").textContent="STOP un saglabāt"};
 function sessStats(o){const P=o.pts.filter(x=>x.lat!=null);let d=0,mx=0;for(let i=1;i<P.length;i++)d+=len(xy(P[i],P[i-1]));P.forEach(x=>{if(x.sog>mx)mx=x.sog});
   const dur=(o.end-o.start)/1000;return{d,mx,avg:dur>0?d/dur/KN:0,dur,tacks:o.ev.filter(e=>e.e==="halze").length,n:P.length}}
+/* race report (Sailmon-style session report): start quality, race time, legs, boards, performance, wind */
+function sessReport(o){const ev=o.ev||[],P=o.pts.filter(x=>x.lat!=null),avg=a=>a.length?a.reduce((p,c)=>p+c,0)/a.length:null,rows=[];
+  const gun=ev.find(e=>e.e==="šāviens"),fin=ev.find(e=>e.e==="finišs");
+  if(gun){rows.push(["Starts",gun.dtl==null?"–":(gun.dtl>0?"PĀRI "+dec(gun.dtl,0)+" m":dec(-gun.dtl,0)+" m aiz līnijas")+(gun.sog!=null?" · "+dec(gun.sog,1)+" kn":"")]);
+    const a=P.filter(x=>x.t>=gun.t&&x.t<=gun.t+60000&&x.sog!=null);if(a.length)rows.push(["Pirmā minūte, vid. SOG",dec(avg(a.map(x=>x.sog)),1)+" kn"])}
+  if(gun&&fin)rows.push(["Brauciena laiks",hms(fin.t-gun.t)]);
+  const mk=ev.filter(e=>e.e==="zīme");let t0=gun?gun.t:o.start;mk.forEach(e=>{rows.push(["Līdz zīmei "+(e.name||""),hms(e.t-t0)]);t0=e.t});if(fin&&mk.length)rows.push(["Pēdējais posms",hms(fin.t-t0)]);
+  const race=P.filter(x=>(!gun||x.t>=gun.t)&&(!fin||x.t<=fin.t));
+  const st=race.filter(x=>x.twa!=null),stb=st.filter(x=>x.twa>=0).length;if(st.length>20)rows.push(["Labā / kreisā halze",Math.round(stb/st.length*100)+"% / "+Math.round((st.length-stb)/st.length*100)+"%"]);
+  const tk=ev.filter(e=>e.e==="halze"&&(!gun||e.t>=gun.t)&&(!fin||e.t<=fin.t)).length;rows.push(["Halzes un pagriezieni",String(tk)]);
+  const pf=race.map(x=>x.perf).filter(x=>x!=null);if(pf.length>20){const up=race.filter(x=>x.perf!=null&&x.twa!=null&&Math.abs(x.twa)<70).map(x=>x.perf),dn=race.filter(x=>x.perf!=null&&x.twa!=null&&Math.abs(x.twa)>110).map(x=>x.perf);
+    rows.push(["Sniegums pret polāru",dec(avg(pf),0)+"%"+(up.length>20?" · augšvējā "+dec(avg(up),0)+"%":"")+(dn.length>20?" · aizvējā "+dec(avg(dn),0)+"%":"")])}
+  const bs=race.map(x=>x.bsp).filter(x=>x!=null);if(bs.length>20)rows.push(["Vid. / maks. BSP",dec(avg(bs),1)+" / "+dec(Math.max(...bs),1)+" kn"]);
+  const tw=race.map(x=>x.tws).filter(x=>x!=null);if(tw.length>20){const so=tw.slice().sort((a,b)=>a-b);rows.push(["TWS",dec(so[Math.floor(so.length*.1)],0)+"–"+dec(so[Math.floor(so.length*.9)],0)+" kn, vid. "+dec(avg(tw),1)])}
+  const wd=race.map(x=>x.twd).filter(x=>x!=null);if(wd.length>20){const ref=brg(wd.reduce((a,x)=>add(a,vec(x,1)),{x:0,y:0})),dv=wd.map(x=>diff(x,ref)).sort((a,b)=>a-b);rows.push(["TWD",deg(ref)+" (svārstības "+String(Math.round(dv[Math.floor(dv.length*.1)])).replace("-","−")+"…+"+Math.round(dv[Math.floor(dv.length*.9)])+"°)"])}
+  return rows}
 let selSess=null,sessCache=[];
 async function renderLogTab(){if($("p-log").hidden)return;
   $("recState").textContent=REC.on?"● Ieraksts notiek: "+hms(Date.now()-REC.start)+" · "+REC.pts.length+" punkti · "+TK.count+" halzes":"Ieraksts nenotiek.";
@@ -682,7 +707,9 @@ async function renderLogTab(){if($("p-log").hidden)return;
   const o=sessCache.find(x=>x.id===selSess);$("sessCard").hidden=!o;if(!o)return;
   const st=sessStats(o),dt=new Date(o.start);$("sessTitle").textContent="Brauciens "+dt.toLocaleDateString("lv-LV")+" "+dt.toTimeString().slice(0,5);
   const cell=(k,v)=>'<div class="ro"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+  if(!$("sessRep")){const d=document.createElement("div");d.id="sessRep";d.className="grid";$("sessStats").after(d)}
   $("sessStats").innerHTML=cell("Ilgums",hms(st.dur*1000))+cell("Nobraukts",dec(st.d/1852,2)+" NM")+cell("Vid. SOG",dec(st.avg,1)+" kn")+cell("Maks. SOG",dec(st.mx,1)+" kn")+cell("Halzes",st.tacks)+cell("Punkti",st.n);
+  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";
   drawSess(o)}
 $("sessList").addEventListener("click",e=>{const r=e.target.closest(".srow");if(!r)return;selSess=r.dataset.id;renderLogTab()});
 function drawSess(o){const cv=$("sessCv"),dpr=window.devicePixelRatio||1,W_=cv.clientWidth,H=cv.clientHeight;if(!W_)return;cv.width=W_*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W_,H);
@@ -925,9 +952,9 @@ $("bPrev").onclick=()=>advance(-1,false);
 $("bNext").onclick=()=>advance(1,false);
 $("seqChips").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;S.leg=+b.dataset.i;S.finished=false;S.inZone=false;save();renderMark()});
 function advance(k,auto){if(!S.order.length)return;
-  if(auto&&S.leg>=S.order.length-1){S.finished=true;addLog("Pēdējā zīme apņemta");save();renderMark();return}
+  if(auto&&S.leg>=S.order.length-1){S.finished=true;{const pm=item(S.leg);recEvent("zīme",{name:pm?pm.name:""})}addLog("Pēdējā zīme apņemta");save();renderMark();return}
   S.leg=Math.max(0,Math.min(S.order.length-1,S.leg+k));S.inZone=false;S.finished=false;save();
-  if(auto){addLog("Zīme apņemta — nākamā: "+(item(S.leg)?item(S.leg).name:""));beep(true)}renderMark()}
+  if(auto){const pm=item(S.leg-k);recEvent("zīme",{name:pm?pm.name:""});addLog("Zīme apņemta — nākamā: "+(item(S.leg)?item(S.leg).name:""));beep(true)}renderMark()}
 let prevP=null;
 function courseTick(){const p=pos(),w=twd();const m=item(S.leg);
   if(!p||!w||S.finished||!m){prevP=p;return}
@@ -982,7 +1009,8 @@ function fillInstSettings(){const opts=Object.entries(METRICS).map(([k,m])=>'<op
 $("bInstSave").onclick=()=>{S.c1=$("sC1").value;S.c2=$("sC2").value;S.cbar=$("sCB").value;S.windWin=+$("sWinWin").value||20;S.startGfx=$("sStartG").checked;S.day=$("sDay").checked;
   const b=parseFloat(String($("sBow").value).replace(",","."));S.bow=isFinite(b)?Math.max(0,Math.min(15,b)):0;save();$("setMsg").textContent="Ekrāna iestatījumi saglabāti."};
 $("sCurAuto").onchange=e=>{S.curAuto=e.target.checked;save();renderMark()};
-function fillSettings(){fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sDepthMin").value=S.depthMin==null?3:S.depthMin;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
+$("sAutoRec").onchange=e=>{S.autoRec=e.target.checked;save()};
+function fillSettings(){$("sAutoRec").checked=S.autoRec!==false;fillInstSettings();$("sSkUrl").value=S.skUrl||"";$("sSkOn").checked=!!S.skOn;$("sDepthMin").value=S.depthMin==null?3:S.depthMin;$("sLay").value=S.laySrc;$("sTws").value=S.tws;$("sLee").value=S.leeway;$("sTwsK").value=dec(S.twsK||1,2);$("sPolName").value=S.polar.name||"";$("sCurSet").value=Math.round(S.curSet);$("sCurKn").value=S.curKn;$("sCurAuto").checked=S.curAuto!==false;polTable();$("sType").value=S.seq.type;$("sN").value=String(S.seq.n);$("sPrep").value=S.seq.prep;$("sLoss").value=S.loss;
   $("sHorn").checked=S.horn;$("sBeep").checked=S.beep;$("sTwd").value=S.twd==null?"":Math.round(S.twd);$("sTwdSrc").value=S.twdSrc;$("sSim").checked=S.sim;
   llSet("cb",S.cb);llSet("pin",S.pin)}
 $("sType").onchange=e=>{S.seq.type=e.target.value;save();idleLabels()};
@@ -1082,7 +1110,7 @@ function renderLine(now,remain){const p=pos(),v=velocity(),set=(id,t,c)=>{const 
 /* ---------- start sequence tick (sounds) ---------- */
 function seqTick(now){const q=S.seq;
   if(q.running&&!q.ap&&!q.fs){const sch=schedule();const fired=new Set();
-    sch.forEach(s=>{if(s.t>lastTick&&s.t<=now){if(!fired.has(s.t)){sound(s.snd);fired.add(s.t)}addLog(s.txt);if(s.kind==="start"&&s.k===0){recStart(s.t);S.leg=0;S.finished=false;S.inZone=false;S.raceStart=s.t;Object.values(live.ais).forEach(a=>{a.leg=0;a.inZone=false;a.gaps=[]});save()}}});
+    sch.forEach(s=>{if(s.t>lastTick&&s.t<=now){if(!fired.has(s.t)){sound(s.snd);fired.add(s.t)}addLog(s.txt);if(s.kind==="start"&&s.k===0){recStart(s.t);{const R=startCalc(),v=velocity();recEvent("šāviens",{dtl:R?Math.round(R.d*10)/10:null,sog:v?+(len(v)/KN).toFixed(2):null})}S.leg=0;S.finished=false;S.inZone=false;S.raceStart=s.t;Object.values(live.ais).forEach(a=>{a.leg=0;a.inZone=false;a.gaps=[]});save()}}});
     const st=starts().find(s=>s>now);if(st!=null){const r=Math.ceil((st-now)/1000);
       const key=st+":"+r;if((r===60||r===30||r<=10&&r>=1)&&!beepFired.has(key)&&r*1000>=st-now-250){beepFired.add(key);if(!(r===60&&S.horn))beep(false)}}}
   if(q.xUntil&&q.xUntil<=now&&q.xUntil>lastTick){addLog("X nolaists automātiski");q.xUntil=0;save()}
@@ -1217,6 +1245,7 @@ const METRICS={
   comp:{l:"Kompass (telefons)",f:()=>{const c=compassNow();return{t:c!=null?deg(c):"–"}}},
   timer:{l:"Taimeris",f:()=>({t:CLK.clock,c:CLK.urgent?"red":""})},
   line:{l:"Līdz līnijai, m",lf:()=>{const L=lineNow();return(L&&L.d>0?"PĀRI LĪNIJAI, m":"Līdz līnijai, m")+(S.mounted?"":" · telefons nav nostiprināts")},f:()=>{const L=lineNow();if(!L)return{t:S.cb&&S.pin?"–":"---"};const r=CLK.remain,a=Math.abs(L.d);return{t:String(a<100?a.toFixed(1):Math.round(a)).replace(".",","),c:L.d>0&&r!=null?"red":""}}},
+  gun:{l:"Pie starta, m",f:()=>{const R=startCalc();if(!R||R.gun==null)return{t:"–"};return{t:(R.gun>0?"+":"−")+Math.round(Math.abs(R.gun)),c:R.gun>0?"red":R.gun>-10?"amb":""}}},
   burn:{l:"Rezerve",f:()=>{const L=lineNow(),r=CLK.remain;if(!L||r==null||L.d>=0||L.vn<=.2)return{t:"–"};const b=r-(-L.d/L.vn*1000);return{t:mmss(b,true),c:b<0?"red":b<10000?"amb":"grn"}}},
   depth:{l:"Dziļums, m",f:()=>{const d=depthNow(),lo=d!=null&&d<(S.depthMin==null?3:S.depthMin);return{t:d!=null?dec(d,1):"–",c:lo?"red":""}}},
   sog:{l:"SOG, kn",f:()=>{const v=velocity();return{t:v?dec(len(v)/KN,1):"–"}}},
@@ -1295,11 +1324,22 @@ function sheetKeep(){clearTimeout(shTimer);shTimer=setTimeout(sheetClose,10000)}
 function sheetRender(){const q=S.seq,n=Date.now(),armed=k=>n-(shArm[k]||0)<3000;
   $("shSeq").hidden=!(q.running||q.ap||q.fs);$("shNew").textContent=armed("new")?"APSTIPRINĀT — jauns starts":"↺ Jauns starts";$("shNew").classList.toggle("arm",armed("new"));
   $("shRec").hidden=!REC.on;if(REC.on)$("shRecL").textContent="Ieraksts ● "+hms(n-REC.start);$("shStop").textContent=armed("stop")?"APSTIPRINĀT — saglabāt":"■ STOP un saglabāt";
+  $("shMk").hidden=!has("course");{const m=item(S.leg);$("shMkCur").textContent="📍 "+(m&&m.type!=="finish"?"Zīme "+m.name:"Mērķa zīme");$("shMkCur").disabled=!m||m.type==="finish";const f=Object.values(S.marks).find(x=>x.type==="finish");$("shFin1").classList.toggle("on",!!(f&&f.p1set));$("shFin2").classList.toggle("on",!!(f&&f.p2set))}
   $("shFull").textContent=S.full?"⤡ Iziet no pilnekrāna":"⤢ Pilnekrāns";$("shDay").textContent=S.day?"☾ Nakts režīms":"☀ Dienas režīms"}
 function sheetArm(k,fn){const n=Date.now();sheetKeep();if(n-(shArm[k]||0)>3000){shArm[k]=n;sheetRender();setTimeout(()=>{if(!$("sheet").hidden)sheetRender()},3100);return}shArm[k]=0;fn();sheetClose();renderInst()}
 $("inst").addEventListener("click",e=>{if(Date.now()-swiped<500)return;if(e.target.closest("#sheet,button,#sheetBg"))return;sheetOpen()});
 $("sheetBg").onclick=sheetClose;$("shX").onclick=sheetClose;
 $("shNew").onclick=()=>sheetArm("new",seqStop);
+function mkHere(){const p=pos();if(!p||Date.now()-p.t>5000){addLog("Zīmi nevar uzņemt — nav GPS");return null}return{lat:p.lat,lon:p.lon}}
+function mkDone(txt){save();if(typeof renderCourseEditor==="function")renderCourseEditor();renderMark();addLog(txt);beep(true);sheetRender();sheetKeep()}
+$("shMkCur").onclick=()=>{const m=item(S.leg),h=mkHere();if(!m||!h||m.type==="finish")return;recenter(m,h);recEvent("zīme_uzņemta",{name:m.name});mkDone("Zīme "+m.name+" uzņemta šeit")};
+$("shMkNew").onclick=()=>{const h=mkHere();if(!h)return;let k=1;while(S.marks["Z"+k])k++;const id="Z"+k;S.marks[id]={id,name:id,type:"mark",p:h,side:"P"};
+  const fi=S.order.findIndex(x=>S.marks[x]&&S.marks[x].type==="finish");if(fi>=0)S.order.splice(fi,0,id);else S.order.push(id);recEvent("zīme_uzņemta",{name:id});mkDone("Jauna zīme "+id+" uzņemta šeit")};
+function finPing(end){const h=mkHere();if(!h)return;let f=Object.values(S.marks).find(x=>x.type==="finish");
+  if(!f){let id="F";while(S.marks[id])id+="1";f=S.marks[id]={id,name:id,type:"finish",p:h,p2:move(h,90,1),side:"P"};S.order.push(id)}
+  if(end===1){f.p=h;f.p1set=true;if(!f.p2set)f.p2=move(h,90,1)}else{f.p2=h;f.p2set=true;if(!f.p1set)f.p=move(h,270,1)}
+  recEvent("finišs_uzņemts",{end});mkDone("Finiša līnijas "+end+". gals uzņemts"+(f.p1set&&f.p2set?" — līnija "+Math.round(len(xy(f.p2,f.p)))+" m":""))}
+$("shFin1").onclick=()=>finPing(1);$("shFin2").onclick=()=>finPing(2);
 $("shStop").onclick=()=>sheetArm("stop",()=>recStop("stop"));
 $("shFull").onclick=()=>{S.full=!S.full;save();applyFull();sheetRender();sheetKeep()};
 $("shDay").onclick=()=>{S.day=!S.day;save();$("sDay").checked=S.day;renderInst();sheetRender();sheetKeep()};
@@ -1327,7 +1367,10 @@ function startCalc(){const p=pos(),r=CLK.remain;if(!p||!S.cb||!S.pin)return null
   const H=I&&I.hdg!=null?I.hdg:v&&len(v)>.3?brg(v):null;let B=xy(p,o);if(v&&len(v)>.3&&S.mounted)B=add(B,vec(brg(v),S.bow||0));
   const d=dot(B,n),a=dot(B,u),vn=v?dot(v,n):0;let ttl=null,est=false;
   if(d<0){if(vn>.2)ttl=-d/vn*1000;else{const tg=target(TWS()),vm=(tg.vmg||3)*KN;if(vm>.2){ttl=-d/vm*1000+(S.loss||15)*1000;est=true}}}
-  const ttb=ttl!=null&&r!=null&&r>0?r-ttl:null;return{C,Ln,u,n,d,a,H,ttl,ttb,est,ocs:d>0&&r!=null&&r>0,spd:I&&I.bsp!=null?I.bsp:v?len(v)/KN:null,spdL:I&&I.bsp!=null?"BSP":"SOG"}}
+  const ttb=ttl!=null&&r!=null&&r>0?r-ttl:null;
+  /* where the bow will be at the gun if course and speed stay as now (+ = over the line) */
+  let gun=null,gunA=null;if(r!=null&&r>0&&r<=180000&&v&&len(v)>.3){const k=r/1000;gun=d+vn*k;gunA=a+dot(v,u)*k}
+  return{C,Ln,u,n,d,a,H,ttl,ttb,est,gun,gunA,ocs:d>0&&r!=null&&r>0,spd:I&&I.bsp!=null?I.bsp:v?len(v)/KN:null,spdL:I&&I.bsp!=null?"BSP":"SOG"}}
 function drawStart(){const cv=$("startCv"),dpr=window.devicePixelRatio||1,Wc=cv.clientWidth,Hc=cv.clientHeight;if(!Wc||!Hc)return;
   cv.width=Wc*dpr;cv.height=Hc*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wc,Hc);
   const cs=getComputedStyle($("inst")),Cv=n=>cs.getPropertyValue(n).trim(),RED=Cv("--i-red"),AMB=Cv("--i-amb"),ORG=Cv("--i-org"),GRN=Cv("--i-grn"),FN=getComputedStyle(document.documentElement).getPropertyValue("--f-num");
@@ -1371,6 +1414,9 @@ function drawStart(){const cv=$("startCv"),dpr=window.devicePixelRatio||1,Wc=cv.
     const sz=Math.max(14,Math.min(26,Wc*.055)),cY=y=>Math.max(yg0+sz,Math.min(yg1-sz,y)),cX=x=>Math.max(sz,Math.min(Wc-sz,x));
     Object.values(live.ais).forEach(A=>{if(A.lat==null||now-(A.t||0)>60000)return;const P=xy({lat:A.lat,lon:A.lon},S.pin),x=X(dot(P,R.u)),y=Y(dot(P,R.n));if(x<0||x>Wc||y<yg0||y>yg1)return;hull(x,y,A.cog,false,sz*.8)});
     const bx=X(R.a),by=Y(R.d),off=bx!==cX(bx)||by!==cY(by);if(R.ocs){g.fillStyle=RED;g.globalAlpha=.35;g.beginPath();g.arc(cX(bx),cY(by),sz*1.5,0,7);g.fill();g.globalAlpha=1}
+    if(R.gun!=null){const gx=X(R.gunA),gy=Y(R.gun);if(gx>-sz&&gx<Wc+sz&&gy>yg0-sz&&gy<yg1+sz){g.save();g.setLineDash([3,3]);g.strokeStyle=R.gun>0?RED:IMUT;g.lineWidth=1.5;g.beginPath();g.moveTo(cX(bx),cY(by));g.lineTo(cX(gx),cY(gy));g.stroke();g.restore();
+      g.strokeStyle=R.gun>0?RED:IMUT;g.lineWidth=2;g.beginPath();g.arc(cX(gx),cY(gy),sz*.45,0,7);g.stroke()}
+      const gt=R.gun>0?"Pie starta "+Math.round(R.gun)+" m PĀRI":"Pie starta "+Math.round(-R.gun)+" m aiz";txt(gt,Wc-8,yg0+fS*.9,R.gun>0?RED:INK,fS*1.05,"800","right")}
     hull(cX(bx),cY(by),R.H,true,sz);if(off)txt(Math.round(Math.abs(R.d))+" m ▼",cX(bx),cY(by)-sz-fS*.7,INK,fS,"700","center")}
   else txt("Gaida GPS…",Wc/2,yg0+gh/2,IMUT,Math.max(13,Wc*.042),"700","center");
   /* bottom block with trapezoid notch */
@@ -1600,7 +1646,7 @@ function drawAis(){const cv=$("aisCv"),dpr=window.devicePixelRatio||1,W_=cv.clie
 
 /* ---------- loop ---------- */
 let lastCore=0;
-function frame(){const now=Date.now();seqTick(now);renderStatus();renderStart(now);if(now-lastCore>=1000){lastCore=now;tackTick(now);recTick(now)}
+function frame(){const now=Date.now();seqTick(now);renderStatus();renderStart(now);if(now-lastCore>=1000){lastCore=now;tackTick(now);recTick(now);autoRecTick(now)}
   renderInst()}
 setInterval(frame,200);
 setInterval(()=>{if(has("orc"))perfTick();else live.perf=null;renderMark();drawPlot();renderAis();if(!$("p-log").hidden&&REC.on)$("recState").textContent="● Ieraksts notiek: "+hms(Date.now()-REC.start)+" · "+REC.pts.length+" punkti · "+TK.count+" halzes";$("skStat").textContent="Statuss: "+skState},1000);
@@ -1637,7 +1683,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden)$("mountStat").textContent=mountStatus()},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.3";let updInfo=null;
+const APP_VER="2026-12-03.4";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}
