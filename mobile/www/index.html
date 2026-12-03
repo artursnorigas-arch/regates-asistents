@@ -807,7 +807,7 @@ async function renderLogTab(){if($("p-log").hidden)return;$("tgtTab").innerHTML=
   const cell=(k,v)=>'<div class="ro"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
   if(!$("sessRep")){const d=document.createElement("div");d.id="sessRep";d.className="grid";$("sessStats").after(d)}
   $("sessStats").innerHTML=cell("Ilgums",hms(st.dur*1000))+cell("Nobraukts",dec(st.d/1852,2)+" NM")+cell("Vid. SOG",dec(st.avg,1)+" kn")+cell("Maks. SOG",dec(st.mx,1)+" kn")+cell("Halzes",st.tacks)+cell("Punkti",st.n);
-  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";renderLoss(o);
+  const rp=sessReport(o);$("sessRep").innerHTML=rp.length?'<h3 class="reph">Brauciena atskaite</h3>'+rp.map(([k,v])=>cell(k,v)).join(""):"";renderLoss(o);renderImpl(o);
   drawSess(o)}
 $("sessList").addEventListener("click",e=>{const r=e.target.closest(".srow");if(!r)return;selSess=r.dataset.id;renderLogTab()});
 function drawSess(o){const cv=$("sessCv"),dpr=window.devicePixelRatio||1,W_=cv.clientWidth,H=cv.clientHeight;if(!W_)return;cv.width=W_*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W_,H);
@@ -1339,6 +1339,37 @@ function renderLoss(o){let el=$("lossBud");if(!el){el=document.createElement("di
     const use=tk||gy;if(use)h+='<div class="row"><button id="bUseLoss" data-v="'+Math.round(use.s)+'">Lietot '+Math.round(use.s)+' s kā halzes zudumu</button></div>'}
   else if(r.gun||r.mans.length)h+='<p class="note">Halžu ar pietiekamiem datiem pirms un pēc (20 s) nav.</p>';
   el.innerHTML=h;const b=$("bUseLoss");if(b)b.onclick=()=>{S.loss=+b.dataset.v;save();if($("sLoss"))$("sLoss").value=S.loss;renderLoss(o)}}
+/* ---------- implied wind (after a race) ----------
+   For each steady point: the TWS at which the ORC polar gives the measured BSP at the measured |TWA| (scan 0.1 kn over the polar
+   TWS range, first crossing). Implied < measured = slower than the polar, expressed in knots of wind. Same gap in all modes →
+   wind instrument (TWS scale, mast height) or the polar is optimistic; different by mode → performance or TWA/upwash calibration. */
+function implTws(twa,bsp){const P=fullP(),lo=P.tws[0],hi=P.tws[P.tws.length-1],a=Math.abs(twa);let prev=speedAt(a,lo);if(bsp<prev)return{lo:true};
+  for(let w=lo+.1;w<=hi+1e-9;w+=.1){const v=speedAt(a,w);if(v>=bsp)return{w:w-.1+.1*(bsp-prev)/Math.max(1e-6,v-prev)};prev=v}return{hi:true}}
+function implWind(o){const pts=anaPts(o);if(pts.length<30)return null;const M={up:[],reach:[],down:[]},T=[];let nlo=0,nhi=0;
+  for(const p of pts){const r=implTws(p.twa,p.bsp);if(r.lo){nlo++;continue}if(r.hi){nhi++;continue}const a=Math.abs(p.twa),md=a<=target(p.tws).ang+12?"up":a>=runTarget(p.tws).ang-25?"down":"reach";
+    const q={t:p.t,m:p.tws,i:r.w};M[md].push(q);T.push(q)}
+  const sum=L=>L.length<20?null:{n:L.length,m:pctl(L.map(q=>q.m),.5),i:pctl(L.map(q=>q.i),.5),d:pctl(L.map(q=>q.i-q.m),.5)};
+  const bins=[];if(T.length){let cur=null;for(const q of T){const b=Math.floor((q.t-T[0].t)/60000);if(!cur||cur.b!==b){cur={b,L:[]};bins.push(cur)}cur.L.push(q)}}
+  return{n:pts.length,nlo,nhi,all:sum(T),md:{up:sum(M.up),reach:sum(M.reach),down:sum(M.down)},
+    ser:bins.filter(b=>b.L.length>=10).map(b=>({t:b.L[0].t,m:pctl(b.L.map(q=>q.m),.5),i:pctl(b.L.map(q=>q.i),.5)}))}}
+function implChart(s){if(s.length<3)return"";const W=340,H=130,t0=s[0].t,t1=s[s.length-1].t,vals=s.flatMap(x=>[x.m,x.i]),y0=Math.max(0,Math.floor(Math.min(...vals))-1),y1=Math.ceil(Math.max(...vals))+1;
+  const X=t=>30+(t-t0)/Math.max(1,t1-t0)*(W-36),Y=v=>H-18-(v-y0)/(y1-y0)*(H-26),ln=k=>s.map((x,j)=>(j?"L":"M")+X(x.t).toFixed(1)+" "+Y(x[k]).toFixed(1)).join("");
+  let g="";const st=Math.max(1,Math.round((y1-y0)/4));for(let v=y0;v<=y1;v+=st)g+='<line x1="30" x2="'+(W-6)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="26" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  return'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;font:11px var(--f-num);fill:var(--muted)">'+g+'<path d="'+ln("m")+'" fill="none" stroke="var(--muted)" stroke-width="2"/><path d="'+ln("i")+'" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="30" y="'+(H-3)+'">'+clkHM(t0)+'</text><text x="'+(W-6)+'" y="'+(H-3)+'" text-anchor="end">'+clkHM(t1)+'</text></svg>'+
+    '<p class="note"><span style="color:var(--muted)">━</span> mērītais TWS · <span style="color:var(--accent)">━</span> implied TWS (kn, minūtes mediāna)</p>'}
+const clkHM=t=>new Date(t).toTimeString().slice(0,5);
+function renderImpl(o){let el=$("implWind");if(!el){el=document.createElement("div");el.id="implWind";($("lossBud")||$("sessRep")).after(el)}
+  const r=implWind(o);if(!r||!r.all){el.innerHTML="";return}const sk=v=>(v>=0?"+":"−")+dec(Math.abs(v),1),L={up:"↑ Augšvējš",reach:"→ Sānvējš",down:"↓ Aizvējš"};
+  let h='<h3 class="reph">Implied wind</h3><p class="note">Pie kāda vēja ORC polārs dotu tādu ātrumu, kādu braucām. Mazāks par mērīto — braucām lēnāk par polāru (iztrūkums izteikts vēja mezglos).</p>';
+  h+='<div class="tblwrap"><table class="pol"><tr><th>Kurss</th><th>Mērītais</th><th>Implied</th><th>Starpība</th><th>n</th></tr>'+["up","reach","down"].map(k=>{const s=r.md[k];return s?'<tr><td>'+L[k]+'</td><td>'+dec(s.m,1)+'</td><td>'+dec(s.i,1)+'</td><td style="color:'+(s.d>=-.3?"var(--good)":s.d>=-1?"var(--warn)":"var(--bad)")+'">'+sk(s.d)+'</td><td><small>'+s.n+'</small></td></tr>':""}).join("")+
+    '<tr><td><b>Kopā</b></td><td>'+dec(r.all.m,1)+'</td><td>'+dec(r.all.i,1)+'</td><td><b>'+sk(r.all.d)+'</b></td><td><small>'+r.all.n+'</small></td></tr></table></div>';
+  h+=implChart(r.ser);
+  const ds=["up","reach","down"].map(k=>r.md[k]).filter(Boolean).map(s=>s.d),sp=ds.length>=2?Math.max(...ds)-Math.min(...ds):null;let t="";
+  if(sp!=null&&sp<.8&&r.all.d<-.8)t="Starpība līdzīga visos kursos — iespējams, vēja mērītājs rāda par daudz (TWS koeficients, masta augstums) vai polārs ir optimistisks. Ja tā ir vairākos braucienos, salīdzini TWS ar tuvāko meteostaciju.";
+  else if(sp!=null&&sp>=.8){const w=["up","reach","down"].filter(k=>r.md[k]).sort((a,b)=>r.md[a].d-r.md[b].d)[0];t="Vājākais kurss: "+L[w].slice(2).toLowerCase()+" ("+sk(r.md[w].d)+" kn). Atšķirība starp kursiem ir sniegums vai TWA kalibrācija (upwash) — pārbaudi ar „Kalibrācijas pārbaudi”."}
+  else if(r.all.d>=-.3)t="Braucām polāra līmenī.";
+  h+='<p class="note">'+t+(r.nlo||r.nhi?" Ārpus polāra diapazona: "+(r.nlo?r.nlo+" punkti lēnāk nekā pie "+fullP().tws[0]+" kn":"")+(r.nlo&&r.nhi?", ":"")+(r.nhi?r.nhi+" ātrāk nekā pie "+fullP().tws.slice(-1)[0]+" kn":"")+".":"")+" Tikai vienmērīgi posmi ar B&amp;G datiem.</p>";
+  el.innerHTML=h}
 /* ---------- sail selection (crossover chart) ----------
    S.sails from the ORC certificate (jib, symmetric spinnaker); S.sailCh {"row|tws": id}, rows "beat", polar TWA rows, "run".
    Default: first sail upwind, largest sail from TWA threshold SAIL_TH(tws) (assumption, refine from data). S.sail = sail up (crew marks it). */
@@ -2157,7 +2188,7 @@ $("bCompCal").onclick=()=>{const v=velocity();if(!S.mounted||SEN.hdgRaw==null){$
 setInterval(()=>{if(!$("p-set").hidden){$("mountStat").textContent=mountStatus();$("calLive").textContent=calLiveTxt()}},1000);
 if(S.mounted)senListen();
 document.querySelector(".ibar").addEventListener("click",()=>{const sc=SCREENS[S.scr];if(!sc||!sc.bar)return;const b=typeof sc.bar==="function"?sc.bar():sc.bar;if(b==="shift"&&!(has("orc")&&has("course")&&markCalc&&markCalc.type))tackSetRef()});
-const APP_VER="2026-12-03.12";let updInfo=null;
+const APP_VER="2026-12-03.13";let updInfo=null;
 const PAGES="https://artursnorigas-arch.github.io/regates-asistents/",APK_URL="https://github.com/artursnorigas-arch/regates-asistents/releases/download/android-latest/regates-asistents.apk";
 function isNative(){const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform())}
 function natPlat(){const C=window.Capacitor;return C&&C.getPlatform?C.getPlatform():""}

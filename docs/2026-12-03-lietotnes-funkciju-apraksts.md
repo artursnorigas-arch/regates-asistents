@@ -1,6 +1,6 @@
 # Regates asistents — funkciju, datu un aprēķinu apraksts
 
-Versija `2026-12-03.12` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
+Versija `2026-12-03.13` (stāvoklis 2026-12-03). Laiva: Gabriel LAT-3, ORC Club 2026, sert. 040/26.
 
 Saturs:
 1. Kas tas ir un kā darbojas
@@ -152,6 +152,7 @@ Skatus pārslēdz ar pogām vai vilkšanu pa kreisi/pa labi: Starts → Stūre �
   - ārējie (pelēki): vējš (spiediens, maiņas), dreifs un straume, bez instrumentu datiem;
   - pa posmiem ar galveno zuduma iemeslu;
   - katrs manevrs pēc GPS: pagrieziena leņķis, zudums s un m, SOG pirms un minimālais; vidējais → poga "Lietot N s kā halzes zudumu".
+- **Implied wind:** pie kāda vēja ORC polārs dotu braukto ātrumu — mērītais un implied TWS un starpība augšvējā, sānvējā, aizvējā un kopā; grafiks pa minūtēm; norāde, vai iztrūkums ir visos kursos (vēja mērītājs vai polārs) vai vienā (sniegums vai kalibrācija).
 - **Eksports:** CSV, JSON, GPX (lietotnē arī kopīgošana).
 - **Trima žurnāls:** pieraksti ar iestatījumiem, piezīmi un 60 s vidējiem; pa vēja joslām, ★ labākais sniegums; "→ Tabulā" pārnes uz ierigošanas tabulu.
 - **Analīzes no visiem braucieniem** (vajag B&G datus):
@@ -320,6 +321,7 @@ Visām analīzēm lieto **vienmērīgus punktus**: B&G dati, kalibrācija pārr�
 | **Mērķi pa joslām** | TWA mediāna pret mērķi (< 2° = mērķī); VMG % mediāna; savs optimums — parabolas VMG%(TWA) virsotne, ja ieliekta un p10–p90 robežās, plašums ≥ 8° |
 | **Mērķa sasvērums** | Augšvējš, katrai ierigošanas joslai VMG % pret polāru pie punkta TWS; parabolas VMG%(sasvērums) virsotne (plašums ≥ 4°) vai labākā 2° josla |
 | **Buru izvēle** | Katrā buru tabulas šūnā katrai burai mediāna (sniegums vai VMG %), ≥ 20 punkti; ieteikums, ja starpība ≥ 2 % |
+| **Implied wind** | Katram punktam TWS, pie kura polāra ātrums pie braukta |TWA| = BSP (meklē ar 0,1 kn soli polāras TWS robežās); mediānas pa kursiem (↑ |TWA| ≤ mērķis + 12°, ↓ ≥ pagrieziena leņķis − 25°, → pārējie, ≥ 20 punkti) un minūtes grafiks. Vienāda starpība visos kursos → vēja mērītājs vai optimistisks polārs; atšķirīga → sniegums vai TWA kalibrācija |
 
 ### 4.11 Zaudējumu bilance
 - **Posma ass:** kreisējumā vidējais TWD, pa vējam TWD + 180°, sānvējā posma virziens; bez zīmju notikumiem — pēc katras sekundes TWA.
